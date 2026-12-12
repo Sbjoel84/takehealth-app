@@ -10,19 +10,19 @@ import type {
 
 /**
  * FICTIONAL DEMONSTRATION DATA.
- * This person, their records and readings are invented for the prototype.
+ * This person, their records and readings are invented, and shown only to guests.
  * Everything is labelled as demo in the UI.
  */
 
 export const DEMO_PROFILE: Profile = {
-  fullName: "Joel Yahaya",
-  email: "joelsb.demo@takehealth.ng",
+  fullName: "Sample Patient",
+  email: "sample@example.com",
   phone: "+234 803 000 0000",
   dateOfBirth: "1990-04-12",
   gender: "female",
   area: "Kubwa, Abuja",
   preferredLanguage: "English",
-  emergencyContactName: "Chidi Okafor (brother)",
+  emergencyContactName: "Sample Contact",
   emergencyContactPhone: "+234 805 111 2222",
   preferences: {
     facilityType: "no_preference",

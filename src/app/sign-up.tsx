@@ -110,11 +110,7 @@ export default function SignUp() {
         </Notice>
       ) : null}
       <Button title="Create account" loading={busy} onPress={() => void submit()} />
-      <Button
-        title="Continue as guest"
-        variant="outline"
-        onPress={() => void store.enterDemo("guest")}
-      />
+      <Button title="Continue as guest" variant="outline" onPress={() => void store.enterGuest()} />
       <AuthPrompt
         text="Already have an account?"
         link="Sign in"

@@ -2,7 +2,18 @@
 
 The TakeHealth app for iOS and Android, built with React Native and Expo SDK 58. It runs in Expo Go.
 
-## Run it on your phone
+## Install it on an Android phone
+
+Open [the latest release](https://github.com/Sbjoel84/takehealth-app/releases/latest) on the phone,
+download `TakeHealth.apk` and open it. Android asks once for permission to install from your browser.
+
+To build a new one, push a tag such as `v1.0.1`. GitHub runs the tests, builds the APK and publishes it
+under Releases in about 20 minutes. Installing it over the old version keeps people signed in.
+
+These are test builds, signed with Android's shared debug key. Google Play needs a private key, which
+EAS Build can create and look after.
+
+## Run it from your computer
 
 You need Node.js 22.13 or newer (24.3 or newer on version 24).
 
@@ -30,7 +41,7 @@ The app shares its server with the TakeHealth website (`backend/` in the `takehe
 repository). Everything a signed-in person records is saved on the phone, then sent there, where the
 team reviews it under **Admin > App inbox**. New sign-ups appear under **Admin > Registrations**.
 
-Guest and demo modes use fictional data and send nothing.
+Guest mode uses fictional data and sends nothing.
 
 To use a server on your computer, start the app with its address. A phone can't reach `localhost`, so
 use the computer's Wi-Fi address:
@@ -71,5 +82,5 @@ native resolver needs it.
   Sign-in tokens are kept in the phone's secure storage.
 - **Emergency rules:** the safety questions and the 112 number need clinical review.
 - **Password reset:** the server doesn't send emails yet, so the app asks people to contact the team.
-- **Store builds:** use EAS Build, and confirm the `ng.takehealth.app` identifier in `app.json` first.
+- **Store builds:** use EAS Build with a private signing key, and confirm the `ng.takehealth.app` identifier in `app.json` first.
   It can't be changed after publishing.

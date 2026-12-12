@@ -10,5 +10,9 @@ const loadingLogo = () =>
   "data:image/png;base64," +
   fs.readFileSync(path.join(__dirname, "assets/loading-logo.png"), "base64");
 
-module.exports = ({ config }) =>
-  process.argv.includes("start") ? { ...config, name: " ", icon: loadingLogo() } : config;
+module.exports = ({ config }) => {
+  if (process.argv.includes("start")) return { ...config, name: " ", icon: loadingLogo() };
+  // Android installs an update only over a lower build number.
+  const versionCode = Number(process.env.APP_BUILD) || 1;
+  return { ...config, android: { ...config.android, versionCode } };
+};

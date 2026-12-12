@@ -168,11 +168,10 @@ describe("store", () => {
     expect(store.getState().session).toBeNull();
   });
 
-  it("never sends the fictional data of the guest and demo modes", async () => {
-    await store.enterDemo("guest");
+  it("never sends the fictional data of guest mode", async () => {
+    await store.enterGuest();
     weigh(70);
     await syncNow();
-    await store.enterDemo("demo_account");
     store.updateProfile({ area: "Yaba" });
     await syncNow();
     expect(server.calls).toEqual([]);
@@ -198,7 +197,7 @@ describe("store", () => {
   });
 
   it("blocks duplicate requests but allows rebooking after cancelling", async () => {
-    await store.enterDemo("guest");
+    await store.enterGuest();
     const request = {
       facilityId: "fac-002",
       facilityName: "Greenleaf Family Clinic",
@@ -216,11 +215,11 @@ describe("store", () => {
 
 describe("summary", () => {
   it("contains only the sections it is given", async () => {
-    await store.enterDemo("demo_account");
+    await store.enterGuest();
     const sections = buildSummary(store.getState());
     expect(sections.map((s) => s.id)).toContain("allergies");
     const text = summaryToText(
-      "Joel Yahaya",
+      "Sample Patient",
       "Greenleaf",
       sections.filter((s) => s.id === "medications"),
       "",

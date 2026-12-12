@@ -15,7 +15,7 @@ import type {
   Appointment,
   AssessmentResult,
   ConsentRecord,
-  DemoSession,
+  Session,
   HealthRecordRef,
   Measurement,
   MeasurementType,
@@ -45,14 +45,14 @@ export type { MedicalProfile };
  * accounts it also goes into an outbox, which is sent to the TakeHealth server
  * for the team to review; the server's copy and decisions then come back.
  *
- * The guest and demo modes show fictional data and never send anything.
+ * Guest mode shows fictional data and never sends anything.
  */
 
 const PREFIX = "takehealth:v1:";
 const ONBOARDED_KEY = `${PREFIX}onboarded`;
 const SESSION_KEY = `${PREFIX}session`;
 const dataKey = (account: string) => `${PREFIX}data:${account}`;
-const DEMO_ACCOUNT = "demo";
+const GUEST = "guest";
 
 export interface SyncState {
   lastSyncedAt: string | null;
@@ -80,7 +80,7 @@ export interface AccountData {
 export interface StoreState extends AccountData {
   hydrated: boolean;
   onboarded: boolean;
-  session: DemoSession | null;
+  session: Session | null;
 }
 
 const demoData = (): AccountData => ({
@@ -146,8 +146,8 @@ let state: StoreState = { hydrated: false, onboarded: false, session: null, ...d
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-const accountOf = (session: DemoSession | null) =>
-  session?.mode === "account" ? `account:${session.email}` : DEMO_ACCOUNT;
+const accountOf = (session: Session | null) =>
+  session?.mode === "account" ? `account:${session.email}` : GUEST;
 
 /** Serialises writes so an older snapshot can never land after a newer one. */
 let writes: Promise<unknown> = Promise.resolve();
@@ -276,7 +276,7 @@ function update(changes: Partial<AccountData>, toItem?: (data: AccountData) => O
   if (toItem) void syncNow();
 }
 
-function openSession(session: DemoSession, data: AccountData) {
+function openSession(session: Session, data: AccountData) {
   clearTimeout(retryTimer);
   state = { ...state, ...data, session };
   void enqueue(() => AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session)));
@@ -298,9 +298,8 @@ function closeSession() {
 
 /* ---------------- startup ---------------- */
 
-/** Earlier versions had accounts that lived only on the phone. They now sign up again. */
-const knownMode = (s: DemoSession | null) =>
-  s && ["guest", "demo_account", "account"].includes(s.mode) ? s : null;
+/** Earlier versions had a demo login and accounts that lived only on the phone. Both now sign up. */
+const knownMode = (s: Session | null) => (s && ["guest", "account"].includes(s.mode) ? s : null);
 
 let started: Promise<void> | undefined;
 
@@ -309,14 +308,12 @@ export function hydrateStore(): Promise<void> {
   started ??= (async () => {
     const [onboarded, savedSession] = await Promise.all([
       AsyncStorage.getItem(ONBOARDED_KEY).catch(() => null),
-      readJSON<DemoSession>(SESSION_KEY),
+      readJSON<Session>(SESSION_KEY),
     ]);
     const saved = await readJSON<AccountData>(dataKey(accountOf(savedSession)));
-    // Without its data, an account would fall back to the demo patient, so sign out instead.
+    // Without its data, an account would fall back to the sample patient, so sign out instead.
     const session =
-      savedSession && accountOf(savedSession) !== DEMO_ACCOUNT && !saved
-        ? null
-        : knownMode(savedSession);
+      savedSession && accountOf(savedSession) !== GUEST && !saved ? null : knownMode(savedSession);
     state = {
       ...state,
       ...(session ? saved : null),
@@ -375,16 +372,11 @@ export const store = {
     emit();
   },
 
-  /** Opens the fictional demo dataset, as the demo patient or as a guest. */
-  async enterDemo(mode: "guest" | "demo_account") {
+  /** Opens the fictional sample data, to look around without an account. */
+  async enterGuest() {
     await writes;
-    const saved = await readJSON<AccountData>(dataKey(DEMO_ACCOUNT));
-    openSession(
-      mode === "guest"
-        ? { mode, displayName: "Guest", email: "" }
-        : { mode, displayName: DEMO_PROFILE.fullName, email: DEMO_PROFILE.email },
-      { ...demoData(), ...saved },
-    );
+    const saved = await readJSON<AccountData>(dataKey(GUEST));
+    openSession({ mode: "guest", displayName: "Guest", email: "" }, { ...demoData(), ...saved });
   },
 
   /** Creates a real account on the TakeHealth server. Throws an ApiError when it can't. */
@@ -436,7 +428,7 @@ export const store = {
 
   /** Puts the sample data back to how it started and signs out. */
   resetSample() {
-    const key = dataKey(DEMO_ACCOUNT);
+    const key = dataKey(GUEST);
     state = { ...state, ...demoData(), session: null };
     void enqueue(() => AsyncStorage.multiRemove([key, SESSION_KEY]));
     emit();
@@ -581,7 +573,7 @@ export const store = {
 
 /* ---------------- derived values ---------------- */
 
-/** True for the guest and demo modes, whose data is fictional. */
+/** True in guest mode, whose data is fictional. */
 export const isSample = (s: Pick<StoreState, "session">) => s.session?.mode !== "account";
 
 /** One line on where this person's information stands. */

@@ -52,14 +52,14 @@ describe("app", () => {
     expect(store.getState().onboarded).toBe(true);
   });
 
-  it("opens the home screen from the demo account and returns to sign-in on sign-out", async () => {
+  it("opens the home screen as a guest and returns to sign-in on sign-out", async () => {
     await act(async () => store.completeOnboarding());
     await boot("/");
-    await press("Use the demo account (Joel Y.)");
-    expect(await screen.findByText("Hello, Joel")).toBeTruthy();
+    await press("Continue as guest");
+    expect(await screen.findByText("Hello, Guest")).toBeTruthy();
     await act(async () => store.signOut());
     expect(await screen.findByText("Welcome back")).toBeTruthy();
-    expect(screen.queryByText("Hello, Joel")).toBeNull();
+    expect(screen.queryByText("Hello, Guest")).toBeNull();
   });
 
   it.each([
@@ -75,16 +75,16 @@ describe("app", () => {
     ["/facilities/fac-003", "Tests on site"],
     ["/facilities/nope", "Facility not found"],
   ])("renders %s", async (url, text) => {
-    await store.enterDemo("demo_account");
+    await store.enterGuest();
     await boot(url);
     expect(await screen.findByText(text)).toBeTruthy();
   });
 
   it("switches between light and dark mode and remembers the choice", async () => {
-    const titleColor = () => StyleSheet.flatten(screen.getByText("Hello, Joel").props.style).color;
-    await store.enterDemo("demo_account");
+    const titleColor = () => StyleSheet.flatten(screen.getByText("Hello, Guest").props.style).color;
+    await store.enterGuest();
     await boot("/dashboard");
-    await screen.findByText("Hello, Joel");
+    await screen.findByText("Hello, Guest");
     const light = titleColor();
     await press("Switch to dark mode");
     expect(titleColor()).not.toBe(light);
@@ -98,7 +98,7 @@ describe("app", () => {
   });
 
   it("puts emergency guidance ahead of matches when a red flag is chosen", async () => {
-    await store.enterDemo("guest");
+    await store.enterGuest();
     await boot("/assessment");
     await press(/Chest & breathing/);
     await press("Severe difficulty breathing");
@@ -108,7 +108,7 @@ describe("app", () => {
   });
 
   it("completes an assessment and shows matches", async () => {
-    await store.enterDemo("guest");
+    await store.enterGuest();
     await boot("/assessment");
     const choose = async (name: string) =>
       fireEvent.press(await screen.findByRole("radio", { name }));
@@ -129,7 +129,7 @@ describe("app", () => {
   });
 
   it("requires a day before saving an appointment request", async () => {
-    await store.enterDemo("guest");
+    await store.enterGuest();
     const before = store.getState().appointments.length;
     await boot("/facilities/fac-002");
     await press("Request appointment");

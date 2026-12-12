@@ -175,8 +175,8 @@ export interface AssessmentResult {
   createdAt: string;
 }
 
-export interface DemoSession {
-  mode: "guest" | "demo_account" | "account";
+export interface Session {
+  mode: "guest" | "account";
   displayName: string;
   email: string;
 }

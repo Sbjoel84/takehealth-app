@@ -102,7 +102,9 @@ export default function Profile() {
       <PageHeader
         title="Profile"
         subtitle={
-          sample ? "You're viewing the demo account. Its health data is made up." : undefined
+          sample
+            ? "You're looking around as a guest. This person and their health data are made up."
+            : undefined
         }
       />
 

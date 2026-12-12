@@ -162,7 +162,7 @@ export default function Dashboard() {
       </Card>
 
       <Txt v="caption" style={{ textAlign: "center" }}>
-        TakeHealth prototype · facilities, people and prices are fictional
+        Test version · the facilities and prices listed are samples
       </Txt>
     </Screen>
   );

@@ -77,16 +77,7 @@ export default function SignIn() {
         <Txt v="caption">or explore with sample data</Txt>
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
       </View>
-      <Button
-        title="Use the demo account (Joel Y.)"
-        variant="secondary"
-        onPress={() => void store.enterDemo("demo_account")}
-      />
-      <Button
-        title="Continue as guest"
-        variant="outline"
-        onPress={() => void store.enterDemo("guest")}
-      />
+      <Button title="Continue as guest" variant="outline" onPress={() => void store.enterGuest()} />
 
       <AuthPrompt
         text="New here?"

@@ -125,7 +125,7 @@ function Onboarding() {
           />
         </View>
         <Txt v="caption" style={{ textAlign: "center", marginTop: 14 }}>
-          Prototype · all facilities and people are fictional
+          Test version · the facilities listed are samples
         </Txt>
       </Animated.View>
     </LinearGradient>
