@@ -14,7 +14,7 @@ import type {
  * another one, for example a server running on your computer.
  */
 export const API_URL = (
-  process.env.EXPO_PUBLIC_API_URL ?? "https://take-health-web-api.onrender.com"
+  process.env.EXPO_PUBLIC_API_URL ?? "https://takehealth-wellness-team-backend.onrender.com"
 ).replace(/\/$/, "");
 
 /** The hosted server sleeps when idle and can take about a minute to wake. */

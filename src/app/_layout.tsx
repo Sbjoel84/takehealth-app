@@ -10,6 +10,7 @@ import {
   Manrope_700Bold,
 } from "@expo-google-fonts/manrope";
 import { Sora_700Bold, useFonts } from "@expo-google-fonts/sora";
+import { Logo } from "@/components/brand";
 import { ToastHost } from "@/components/toast";
 import { Button, Txt } from "@/components/ui";
 import { hydrateStore, useStore } from "@/lib/store";
@@ -39,7 +40,21 @@ export default function RootLayout() {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
-  if (!ready) return null;
+  // Normally hidden behind the splash screen. Never blank if that goes away early.
+  if (!ready) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.background,
+        }}
+      >
+        <Logo height={62} />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaProvider>
