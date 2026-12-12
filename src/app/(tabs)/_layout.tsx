@@ -25,6 +25,7 @@ export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
