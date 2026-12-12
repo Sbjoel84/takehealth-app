@@ -2,15 +2,12 @@
 
 The TakeHealth app for iOS and Android, built with React Native and Expo SDK 58. It runs in Expo Go.
 
-This folder is separate from the web app in the repository root. Lovable syncs the root, so keep the
-mobile app in here with its own `package.json`.
-
 ## Run it on your phone
 
 You need Node.js 22.13 or newer (24.3 or newer on version 24).
 
 1. Install **Expo Go** from the App Store or Google Play.
-2. In this folder, run:
+2. In the project folder, run:
 
    ```sh
    npm install
@@ -47,7 +44,7 @@ native resolver needs it.
 | `src/components` | Shared interface pieces. `icons.ts` lists the icons in use.     |
 | `src/lib`        | Facility matching, the on-device store, formatting, summaries.  |
 | `src/data`       | Types and the fictional demo data.                              |
-| `src/theme.ts`   | Colours, fonts and corner sizes, matched to the web app.        |
+| `src/theme.ts`   | Brand colours, fonts and corner sizes.                          |
 
 ## Before a real release
 
