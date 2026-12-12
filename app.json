@@ -16,7 +16,7 @@
       "package": "ng.takehealth.app",
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#EBF4E2",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }

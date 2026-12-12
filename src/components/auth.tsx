@@ -38,7 +38,7 @@ export function AuthScreen({
           }}
         >
           <View style={{ alignItems: "center", marginBottom: 8 }}>
-            <Logo size={44} />
+            <Logo height={46} />
           </View>
           <View style={{ gap: 4 }}>
             <Txt v="title">{title}</Txt>

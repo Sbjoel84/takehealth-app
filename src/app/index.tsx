@@ -15,7 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowRight, ClipboardList, HeartPulse, MapPin } from "@/components/icons";
-import { LogoMark } from "@/components/brand";
+import { Logo } from "@/components/brand";
 import { Button, IconTile, Txt } from "@/components/ui";
 import { store, useStore } from "@/lib/store";
 import { colors, radius } from "@/theme";
@@ -69,7 +69,7 @@ function Onboarding() {
         <View style={styles.logoArea}>
           <PulseRing />
           <Animated.View entering={ZoomIn.duration(600)} style={styles.logoTile}>
-            <LogoMark size={76} />
+            <Logo height={50} />
           </Animated.View>
         </View>
         <Animated.View
@@ -161,7 +161,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.leaf,
   },
   logoTile: {
-    padding: 22,
+    paddingHorizontal: 24,
+    paddingVertical: 26,
     borderRadius: 32,
     backgroundColor: colors.card,
     boxShadow: "0 10px 30px -10px rgba(20, 40, 30, 0.25)",
