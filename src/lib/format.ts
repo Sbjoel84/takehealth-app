@@ -34,6 +34,12 @@ export function formatTime(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** 12-hour time, matching the appointment slots. */
+export function formatClock(d: Date): string {
+  const h = d.getHours();
+  return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? "AM" : "PM"}`;
+}
+
 /** The next `count` days starting today, for the appointment day picker. */
 export function upcomingDays(count: number, from = new Date()) {
   return Array.from({ length: count }, (_, i) => {

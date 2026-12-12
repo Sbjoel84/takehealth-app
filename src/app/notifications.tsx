@@ -1,10 +1,11 @@
+import { useCallback } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { router, type Href } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import { Bell } from "@/components/icons";
 import { Screen } from "@/components/layout";
 import { Button, EmptyState, Pill, Txt } from "@/components/ui";
 import type { NotificationItem } from "@/data/types";
-import { store, useStore } from "@/lib/store";
+import { store, syncNow, useStore } from "@/lib/store";
 import { colors, radius } from "@/theme";
 
 const TARGETS: Record<NotificationItem["kind"], Href> = {
@@ -16,6 +17,11 @@ const TARGETS: Record<NotificationItem["kind"], Href> = {
 
 export default function Notifications() {
   const { notifications } = useStore();
+  useFocusEffect(
+    useCallback(() => {
+      void syncNow();
+    }, []),
+  );
   const unread = notifications.some((n) => !n.read);
 
   return (

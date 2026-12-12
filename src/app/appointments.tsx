@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { CalendarCheck, FileText } from "@/components/icons";
 import { RescheduleSheet } from "@/components/booking";
 import { FacilityImage, openFacility } from "@/components/facility";
@@ -10,10 +10,18 @@ import { Button, Card, EmptyState, PageHeader, StatusPill, Txt } from "@/compone
 import { getFacility } from "@/data/facilities";
 import type { Appointment } from "@/data/types";
 import { formatDayMonth } from "@/lib/format";
-import { splitAppointments, store, useStore } from "@/lib/store";
+import { isSample, splitAppointments, store, syncNow, useStore } from "@/lib/store";
 
 export default function Appointments() {
-  const { appointments } = useStore();
+  const state = useStore();
+  const { appointments } = state;
+
+  // Show the team's latest decisions whenever this screen opens.
+  useFocusEffect(
+    useCallback(() => {
+      void syncNow();
+    }, []),
+  );
   const { upcoming, past } = splitAppointments(appointments);
   const [moving, setMoving] = useState<Appointment | null>(null);
 
@@ -21,7 +29,11 @@ export default function Appointments() {
     <Screen back="Appointments">
       <PageHeader
         title="Your visits"
-        subtitle="A visit is only final once the facility confirms it."
+        subtitle={
+          isSample(state)
+            ? "A visit is only final once the facility confirms it."
+            : "A visit is only final once TakeHealth confirms it."
+        }
       />
       {appointments.length === 0 ? (
         <EmptyState
@@ -77,10 +89,11 @@ function AppointmentCard({
         <FacilityImage facility={getFacility(a.facilityId)} size={60} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt v="strong">{a.reason}</Txt>
-          <Txt v="caption">{a.facilityName}</Txt>
+          <Txt v="caption">{a.providerName ?? a.facilityName}</Txt>
           <Txt v="caption">
             {formatDayMonth(a.preferredDate)} · {a.preferredTime}
           </Txt>
+          {a.message ? <Txt v="caption">TakeHealth: {a.message}</Txt> : null}
           {a.note ? <Txt v="caption">Note: {a.note}</Txt> : null}
           <View style={{ marginTop: 4 }}>
             <StatusPill status={a.status} />

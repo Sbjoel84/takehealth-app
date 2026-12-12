@@ -24,6 +24,23 @@ If the phone can't connect, run `npx expo start --tunnel`.
 Expo Go from the stores supports one SDK version at a time. When it moves past SDK 58, run
 `npx expo install expo@latest --fix` to catch up.
 
+## The server
+
+The app shares its server with the TakeHealth website (`backend/` in the `takehealth-wellness-team`
+repository). Everything a signed-in person records is saved on the phone, then sent there, where the
+team reviews it under **Admin > App inbox**. New sign-ups appear under **Admin > Registrations**.
+
+Guest and demo modes use fictional data and send nothing.
+
+To use a server on your computer, start the app with its address. A phone can't reach `localhost`, so
+use the computer's Wi-Fi address:
+
+```sh
+EXPO_PUBLIC_API_URL=http://192.168.0.10:5000 npm start
+```
+
+In PowerShell, run `$env:EXPO_PUBLIC_API_URL="http://192.168.0.10:5000"` first, then `npm start`.
+
 ## Checks
 
 ```sh
@@ -38,22 +55,21 @@ native resolver needs it.
 
 ## Where things are
 
-| Path             | What it holds                                                   |
-| ---------------- | --------------------------------------------------------------- |
-| `src/app`        | Screens. Each file is a route (Expo Router).                    |
-| `src/components` | Shared interface pieces. `icons.ts` lists the icons in use.     |
-| `src/lib`        | Facility matching, the on-device store, formatting, summaries.  |
-| `src/data`       | Types and the fictional demo data.                              |
-| `src/theme.ts`   | Brand colours, fonts and corner sizes.                          |
+| Path             | What it holds                                               |
+| ---------------- | ----------------------------------------------------------- |
+| `src/app`        | Screens. Each file is a route (Expo Router).                |
+| `src/components` | Shared interface pieces. `icons.ts` lists the icons in use. |
+| `src/lib`        | Facility matching, saved data, server sync, formatting.     |
+| `src/data`       | Types and the fictional demo data.                          |
+| `src/theme.ts`   | Brand colours, fonts and corner sizes.                      |
 
 ## Before a real release
 
-This is a prototype with fictional facilities and no backend.
-
-- **Accounts:** they exist only on the device, and passwords are neither checked nor stored.
-- **Health data:** it is kept in the app's private storage but isn't encrypted by the app. Encrypt it
-  before real patients use this.
+- **Facilities:** the list in the app is fictional. The team picks the real provider when confirming a
+  visit.
+- **Health data on the phone:** it is in the app's private storage but isn't encrypted by the app.
+  Sign-in tokens are kept in the phone's secure storage.
 - **Emergency rules:** the safety questions and the 112 number need clinical review.
-- **Appointments, sharing and sync:** these are simulated. Nothing is sent to a facility.
+- **Password reset:** the server doesn't send emails yet, so the app asks people to contact the team.
 - **Store builds:** use EAS Build, and confirm the `ng.takehealth.app` identifier in `app.json` first.
   It can't be changed after publishing.

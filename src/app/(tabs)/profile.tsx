@@ -6,10 +6,11 @@ import { Row, Screen, Sheet } from "@/components/layout";
 import { toast } from "@/components/toast";
 import { Button, Card, ChipSelect, Field, LinkText, PageHeader, Pill, Txt } from "@/components/ui";
 import type { ConsentRecord } from "@/data/types";
+import { ApiError } from "@/lib/api";
 import { formatDate, initials } from "@/lib/format";
 import { FACILITY_TYPE_LABELS } from "@/lib/matching";
 import { CONSULTATION_LABELS, GENDER_LABELS } from "@/lib/profile-options";
-import { profileCompletion, store, useStore, type MedicalProfile } from "@/lib/store";
+import { isSample, profileCompletion, store, useStore, type MedicalProfile } from "@/lib/store";
 import { colors, fonts, radius } from "@/theme";
 
 const MEDICAL_SECTIONS: { key: keyof MedicalProfile; title: string; placeholder: string }[] = [
@@ -46,26 +47,43 @@ const CONSENTS: { key: Exclude<keyof ConsentRecord, "updatedAt">; title: string;
   ];
 
 export default function Profile() {
-  const { session, profile, medical, consents } = useStore();
+  const state = useStore();
+  const { profile, medical, consents } = state;
   const [adding, setAdding] = useState<(typeof MEDICAL_SECTIONS)[number] | null>(null);
   const completion = profileCompletion(profile, medical);
   const prefs = profile.preferences;
-  const isSample = session?.mode !== "local_account";
+  const sample = isSample(state);
+  const [leaving, setLeaving] = useState(false);
+
+  const signOut = async () => {
+    setLeaving(true);
+    await store.signOut();
+  };
+
+  const requestDeletion = async () => {
+    try {
+      await store.requestDeletion();
+      toast("TakeHealth has your deletion request");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Couldn't send your request");
+    }
+  };
 
   const confirmDelete = () =>
     Alert.alert(
-      isSample ? "Reset the sample data?" : "Delete your data?",
-      isSample
+      sample ? "Reset the sample data?" : "Delete your account and data?",
+      sample
         ? "Your changes to the sample data are erased and you're signed out."
-        : "Your profile, readings and appointments are erased from this device. This can't be undone.",
+        : "We'll ask TakeHealth to delete your account. Your data is erased from this phone now, and you're signed out.",
       [
         { text: "Keep my data", style: "cancel" },
         {
-          text: isSample ? "Reset" : "Delete",
+          text: sample ? "Reset" : "Request deletion",
           style: "destructive",
           onPress: () => {
-            store.deleteAccountData();
-            toast(isSample ? "Sample data reset" : "Your data was deleted from this device");
+            if (!sample) return void requestDeletion();
+            store.resetSample();
+            toast("Sample data reset");
           },
         },
       ],
@@ -81,7 +99,7 @@ export default function Profile() {
     <Screen>
       <PageHeader
         title="Profile"
-        subtitle={isSample ? "You're viewing the sample patient. Adaeze is fictional." : undefined}
+        subtitle={sample ? "You're viewing the demo account. Its health data is made up." : undefined}
       />
 
       <Card style={{ gap: 14 }}>
@@ -209,7 +227,9 @@ export default function Profile() {
         ))}
         <Txt v="caption">
           {consents.updatedAt ? `Last changed ${formatDate(consents.updatedAt)}. ` : ""}
-          This prototype doesn't send your data anywhere, whatever you choose here.
+          {sample
+            ? "Sample data never leaves this phone."
+            : "TakeHealth's own team can always see what you record here, to review it and arrange care."}
         </Txt>
       </Card>
 
@@ -220,9 +240,15 @@ export default function Profile() {
       </Card>
 
       <View style={{ gap: 10 }}>
-        <Button title="Sign out" variant="outline" icon={LogOut} onPress={() => store.signOut()} />
         <Button
-          title={isSample ? "Reset sample data" : "Delete my data"}
+          title="Sign out"
+          variant="outline"
+          icon={LogOut}
+          loading={leaving}
+          onPress={() => void signOut()}
+        />
+        <Button
+          title={sample ? "Reset sample data" : "Delete my account"}
           variant="destructiveGhost"
           icon={Trash2}
           onPress={confirmDelete}

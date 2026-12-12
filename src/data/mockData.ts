@@ -15,12 +15,12 @@ import type {
  */
 
 export const DEMO_PROFILE: Profile = {
-  fullName: "Adaeze Okafor",
-  email: "adaeze.demo@takehealth.ng",
+  fullName: "Joel Yahaya",
+  email: "joelsb.demo@takehealth.ng",
   phone: "+234 803 000 0000",
   dateOfBirth: "1990-04-12",
   gender: "female",
-  area: "Yaba, Lagos",
+  area: "Kubwa, Abuja",
   preferredLanguage: "English",
   emergencyContactName: "Chidi Okafor (brother)",
   emergencyContactPhone: "+234 805 111 2222",

@@ -39,7 +39,7 @@ export default function EditProfile() {
     if (invalid) return;
     store.updateProfile({ ...draft, fullName: draft.fullName.trim(), email: draft.email.trim() });
     goBack();
-    toast("Profile saved on this device");
+    toast("Profile saved");
   };
 
   return (

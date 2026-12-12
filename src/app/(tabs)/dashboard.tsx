@@ -12,16 +12,18 @@ import {
   IconTile,
   LinkText,
   PageHeader,
+  Notice,
   StatusPill,
   Txt,
 } from "@/components/ui";
 import { getFacility } from "@/data/facilities";
-import { formatDayMonth, formatTime } from "@/lib/format";
-import { computeBmi, latestMeasurements, splitAppointments, useStore } from "@/lib/store";
+import { formatDayMonth } from "@/lib/format";
+import { computeBmi, latestMeasurements, splitAppointments, syncText, useStore } from "@/lib/store";
 import { colors, fonts, radius } from "@/theme";
 
 export default function Dashboard() {
-  const { session, appointments, measurements, savedFacilities, sync } = useStore();
+  const state = useStore();
+  const { session, appointments, measurements, savedFacilities, registration } = state;
   const [concern, setConcern] = useState("");
 
   const firstName = session?.displayName.split(" ")[0] || "there";
@@ -29,12 +31,6 @@ export default function Dashboard() {
   const latest = latestMeasurements(measurements);
   const bmi = computeBmi(measurements);
   const saved = savedFacilities.map(getFacility).filter((f) => f != null);
-
-  const syncText = sync.pendingSync
-    ? "Saving your latest changes…"
-    : sync.lastSyncedAt
-      ? `Saved on this device at ${formatTime(sync.lastSyncedAt)}`
-      : "Your information is saved on this device";
 
   const search = () => {
     const q = concern.trim();
@@ -55,7 +51,19 @@ export default function Dashboard() {
 
   return (
     <Screen>
-      <PageHeader title={`Hello, ${firstName}`} subtitle={syncText} />
+      <PageHeader title={`Hello, ${firstName}`} subtitle={syncText(state)} />
+      {session?.mode === "account" && registration === "PENDING" ? (
+        <Notice>
+          TakeHealth is reviewing your registration. You can use the app now; visits are confirmed
+          after you're approved.
+        </Notice>
+      ) : null}
+      {registration === "REJECTED" ? (
+        <Notice tone="error">
+          Your registration wasn't approved, so new information isn't being sent. Contact TakeHealth
+          for help.
+        </Notice>
+      ) : null}
 
       <Card style={{ gap: 12, backgroundColor: colors.secondary }}>
         <Txt v="heading">What do you need help with?</Txt>

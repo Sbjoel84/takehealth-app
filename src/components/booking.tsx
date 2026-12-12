@@ -6,7 +6,7 @@ import { toast } from "@/components/toast";
 import { Button, ChipSelect, Field, Notice, Txt } from "@/components/ui";
 import type { Appointment, Facility } from "@/data/types";
 import { upcomingDays } from "@/lib/format";
-import { store, useStore } from "@/lib/store";
+import { isSample, store, useStore } from "@/lib/store";
 import { colors, fonts, radius } from "@/theme";
 
 const DAYS_AHEAD = 30;
@@ -77,7 +77,9 @@ function DayAndTime({
 
 /** Mount only while open, so the form starts fresh each time. */
 export function BookingSheet({ facility, onClose }: { facility: Facility; onClose: () => void }) {
-  const { assessment } = useStore();
+  const state = useStore();
+  const { assessment } = state;
+  const sample = isSample(state);
   const [reason, setReason] = useState(assessment?.need.concern ?? "");
   const [date, setDate] = useState("");
   const [time, setTime] = useState(SLOTS[0]!);
@@ -97,14 +99,21 @@ export function BookingSheet({ facility, onClose }: { facility: Facility; onClos
     });
     onClose();
     router.push("/appointments");
-    toast(created ? "Request saved. It isn't confirmed yet." : "You already have this request");
+    toast(
+      !created
+        ? "You already have this request"
+        : sample
+          ? "Request saved. It isn't confirmed yet."
+          : "Request sent for review. It isn't confirmed yet.",
+    );
   };
 
   return (
     <Sheet open title="Request appointment" onClose={onClose}>
       <Notice>
-        Demo mode: this request is saved on your device and is not sent to {facility.name}. A visit
-        is only final once a facility confirms it.
+        {sample
+          ? `Sample mode: this request stays on your phone and is not sent to ${facility.name}.`
+          : "TakeHealth's team will review this and confirm who you'll see and when. The facilities listed are samples for now, so your visit may be with a different provider."}
       </Notice>
       {facility.referralRequired ? (
         <Notice tone="warning">This facility asks for a referral letter.</Notice>
@@ -124,7 +133,7 @@ export function BookingSheet({ facility, onClose }: { facility: Facility; onClos
         onChangeText={setNote}
         placeholder="e.g. bringing previous lab results"
       />
-      <Button title="Save request" onPress={submit} />
+      <Button title={sample ? "Save request" : "Send request"} onPress={submit} />
     </Sheet>
   );
 }
@@ -152,7 +161,7 @@ export function RescheduleSheet({
         onPress={() => {
           store.rescheduleAppointment(appointment.id, date, time);
           onClose();
-          toast("New time requested. The facility must confirm it.");
+          toast("New time requested. It isn't confirmed yet.");
         }}
       />
     </Sheet>

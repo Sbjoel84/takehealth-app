@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { AuthPrompt, AuthScreen } from "@/components/auth";
 import { toast } from "@/components/toast";
 import { Button, Field, LinkText, Notice, Txt } from "@/components/ui";
+import { ApiError } from "@/lib/api";
 import { isValidEmail } from "@/lib/format";
 import { store } from "@/lib/store";
 import { colors } from "@/theme";
@@ -13,7 +14,7 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notFound, setNotFound] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const emailError = isValidEmail(email) ? null : "Enter a valid email address";
   const passwordError = password ? null : "Enter your password";
@@ -21,26 +22,28 @@ export default function SignIn() {
   // Signing in flips the route guard, so the router leaves this screen by itself.
   const submit = async () => {
     setSubmitted(true);
-    setNotFound(false);
+    setProblem(null);
     if (emailError || passwordError) return;
     setBusy(true);
-    const ok = await store.signIn(email);
-    setBusy(false);
-    if (ok) toast("Welcome back");
-    else setNotFound(true);
+    try {
+      await store.signIn(email, password);
+      toast("Welcome back");
+    } catch (e) {
+      setProblem(
+        !(e instanceof ApiError)
+          ? "Couldn't sign you in. Please try again."
+          : e.status === 401
+            ? "That email and password don't match. If you registered on the website, you can sign in once your registration is approved."
+            : e.message,
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <AuthScreen title="Welcome back" subtitle="Sign in to continue your health journey.">
-      <Notice>
-        Demo mode: accounts exist only on this device and passwords are not checked or stored.
-      </Notice>
-      {notFound ? (
-        <Notice tone="error">
-          There's no account for this email on this device. Create one, or use the demo account
-          below.
-        </Notice>
-      ) : null}
+      {problem ? <Notice tone="error">{problem}</Notice> : null}
       <Field
         label="Email"
         value={email}
@@ -74,7 +77,7 @@ export default function SignIn() {
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
       </View>
       <Button
-        title="Use the demo account (Adaeze O.)"
+        title="Use the demo account (Joel Y.)"
         variant="secondary"
         onPress={() => void store.enterDemo("demo_account")}
       />

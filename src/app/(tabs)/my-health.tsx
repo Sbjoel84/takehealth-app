@@ -60,7 +60,7 @@ export default function MyHealth() {
 
   return (
     <Screen>
-      <PageHeader title="My health" subtitle="Your readings and records, saved on this device." />
+      <PageHeader title="My health" subtitle="Your readings and records." />
       <Button title="Add a reading" icon={Plus} onPress={() => setAdding(true)} />
 
       {trends.length ? (

@@ -93,7 +93,7 @@ export function Screen({
         ) : (
           <>
             <View style={{ flex: 1, alignItems: "flex-start" }}>
-              <Logo />
+              <Logo height={24} />
             </View>
             <NotificationBell />
           </>
@@ -103,7 +103,7 @@ export function Screen({
         <View style={styles.offline} accessibilityLiveRegion="polite">
           <WifiOff size={16} color={colors.amber} />
           <Txt v="caption" style={{ color: colors.amber, flex: 1 }}>
-            You're offline. Showing saved information; changes stay on this device.
+            You're offline. Showing what's saved on this phone.
           </Txt>
         </View>
       )}

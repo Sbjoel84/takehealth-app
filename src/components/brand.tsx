@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 const ASPECT_RATIO = 960 / 226;
 
 /** The TakeHealth wordmark, sized by height. */
-export function Logo({ height = 32 }: { height?: number }) {
+export function Logo({ height }: { height: number }) {
   return (
     <Image
       source={require("../../assets/takehealth-logo.png")}

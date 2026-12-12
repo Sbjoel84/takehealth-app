@@ -22,7 +22,7 @@ import type { AssessmentResult, MeasurementType } from "@/data/types";
 import { formatDate } from "@/lib/format";
 import { matchFacilities, needFromCategory } from "@/lib/matching";
 import { MEASUREMENTS, MEASUREMENT_TYPES } from "@/lib/measurements";
-import { latestMeasurements, store, useStore } from "@/lib/store";
+import { isSample, latestMeasurements, store, useStore } from "@/lib/store";
 import { colors, fonts, radius } from "@/theme";
 
 /** Nigeria's national emergency number. */
@@ -42,7 +42,8 @@ const WHEN = ["Today", "Within this week", "A few weeks ago", "Months ago or lon
 const SEVERITY = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 
 export default function Assessment() {
-  const { assessment, measurements, savedFacilities } = useStore();
+  const state = useStore();
+  const { assessment, measurements, savedFacilities } = state;
   const [view, setView] = useState<Stage>("category");
   const [category, setCategory] = useState<SymptomCategory | null>(null);
   const [redFlag, setRedFlag] = useState("");
@@ -120,6 +121,12 @@ export default function Assessment() {
         <Notice tone={assessment.need.urgency === "urgent" ? "warning" : "info"}>
           {assessment.triageNote}
         </Notice>
+        {isSample(state) ? null : (
+          <Txt v="caption">
+            TakeHealth's team reviews your answers, but nobody watches them as they come in. In an
+            emergency, call {EMERGENCY_NUMBER}.
+          </Txt>
+        )}
         <Card title="Your answers">
           <Row label="Concern" value={assessment.answers.concern} />
           <Row label="Started" value={assessment.answers.startedWhen} />

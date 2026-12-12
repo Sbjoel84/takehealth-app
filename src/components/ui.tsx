@@ -14,6 +14,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { CircleAlert, Info, type LucideIcon } from "@/components/icons";
 import type { AppointmentStatus, MatchLabel } from "@/data/types";
+import { isSample, useStore } from "@/lib/store";
 import { colors, fonts, radius } from "@/theme";
 
 /* ---------------- text ---------------- */
@@ -227,13 +228,14 @@ export function Card({
 }
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+  const sample = isSample(useStore());
   return (
     <View style={{ gap: 4 }}>
       <View style={styles.pageHeader}>
         <Txt v="title" style={{ flex: 1 }}>
           {title}
         </Txt>
-        <DemoTag />
+        {sample ? <DemoTag /> : null}
       </View>
       {subtitle ? <Txt v="muted">{subtitle}</Txt> : null}
     </View>
@@ -325,7 +327,7 @@ export function Pill({ label, tone = "muted" }: { label: string; tone?: PillTone
   );
 }
 
-/** Shown on every data screen so demo data is never mistaken for real. */
+/** Marks fictional data, so it is never mistaken for real. */
 export const DemoTag = () => <Pill label="Demo data" tone="soft" />;
 
 const matchPills: Record<MatchLabel, [string, PillTone]> = {

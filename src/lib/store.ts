@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import {
@@ -19,19 +20,32 @@ import type {
   Measurement,
   MeasurementType,
   MedicalItem,
+  MedicalProfile,
   NotificationItem,
   Profile,
   SummaryShare,
 } from "@/data/types";
+import {
+  ApiError,
+  api,
+  token,
+  type NewAccount,
+  type OutboxItem,
+  type RegistrationStatus,
+} from "@/lib/api";
+import { formatTime } from "@/lib/format";
+import { appointmentItem, assessmentItem, mergeRemote, profileItem } from "@/lib/remote";
+
+export type { MedicalProfile };
 
 /**
- * TakeHealth on-device store.
+ * TakeHealth app store.
  *
- * A clearly labelled demonstration layer. Every action maps 1:1 to a future
- * authenticated API call; nothing here is, or claims to be, server storage.
+ * Every change is saved on the phone first, so the app works offline. For real
+ * accounts it also goes into an outbox, which is sent to the TakeHealth server
+ * for the team to review; the server's copy and decisions then come back.
  *
- * Each account has its own dataset, so someone who signs up starts empty and
- * never sees the fictional demo patient's medical details under their own name.
+ * The guest and demo modes show fictional data and never send anything.
  */
 
 const PREFIX = "takehealth:v1:";
@@ -40,21 +54,13 @@ const SESSION_KEY = `${PREFIX}session`;
 const dataKey = (account: string) => `${PREFIX}data:${account}`;
 const DEMO_ACCOUNT = "demo";
 
-export interface MedicalProfile {
-  allergies: MedicalItem[];
-  medications: MedicalItem[];
-  conditions: MedicalItem[];
-  history: MedicalItem[];
-  procedures: MedicalItem[];
-  familyHistory: MedicalItem[];
-}
-
 export interface SyncState {
   lastSyncedAt: string | null;
-  pendingSync: boolean;
+  /** Why the last attempt to reach the server failed, if it did. */
+  problem: "unreachable" | "rejected" | null;
 }
 
-interface AccountData {
+export interface AccountData {
   profile: Profile;
   medical: MedicalProfile;
   measurements: Measurement[];
@@ -65,6 +71,9 @@ interface AccountData {
   consents: ConsentRecord;
   notifications: NotificationItem[];
   shares: SummaryShare[];
+  /** Changes not yet on the server, oldest first. */
+  outbox: OutboxItem[];
+  registration: RegistrationStatus | null;
   sync: SyncState;
 }
 
@@ -85,14 +94,16 @@ const demoData = (): AccountData => ({
   consents: DEMO_CONSENTS,
   notifications: DEMO_NOTIFICATIONS,
   shares: [],
-  sync: { lastSyncedAt: null, pendingSync: false },
+  outbox: [],
+  registration: null,
+  sync: { lastSyncedAt: null, problem: null },
 });
 
-const emptyData = (fullName: string, email: string): AccountData => ({
+const emptyData = (fullName: string, email: string, phone = ""): AccountData => ({
   profile: {
     fullName,
     email,
-    phone: "",
+    phone,
     dateOfBirth: "",
     gender: "",
     area: "",
@@ -125,7 +136,9 @@ const emptyData = (fullName: string, email: string): AccountData => ({
   consents: { ...DEMO_CONSENTS },
   notifications: [],
   shares: [],
-  sync: { lastSyncedAt: null, pendingSync: false },
+  outbox: [],
+  registration: null,
+  sync: { lastSyncedAt: null, problem: null },
 });
 
 let state: StoreState = { hydrated: false, onboarded: false, session: null, ...demoData() };
@@ -134,7 +147,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 const accountOf = (session: DemoSession | null) =>
-  session?.mode === "local_account" ? session.email : DEMO_ACCOUNT;
+  session?.mode === "account" ? `account:${session.email}` : DEMO_ACCOUNT;
 
 /** Serialises writes so an older snapshot can never land after a newer one. */
 let writes: Promise<unknown> = Promise.resolve();
@@ -161,40 +174,133 @@ async function readJSON<T>(key: string): Promise<T | null> {
   }
 }
 
-/* ---------------- simulated synchronisation ---------------- */
+/* ---------------- synchronisation ---------------- */
+
+const RETRY_MS = 30_000;
+const BATCH = 50;
 
 let online = true;
-let syncTimer: ReturnType<typeof setTimeout> | undefined;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let running: Promise<void> | null = null;
 
-/** Changes are flagged pending, and the flag clears shortly after we are online. */
-function scheduleSync() {
-  clearTimeout(syncTimer);
-  if (!online || !state.sync.pendingSync) return;
-  syncTimer = setTimeout(() => {
-    state = { ...state, sync: { lastSyncedAt: new Date().toISOString(), pendingSync: false } };
-    persist();
-    emit();
-  }, 2000);
+const isAccount = () => state.session?.mode === "account";
+const setSync = (sync: Partial<SyncState>) => {
+  state = { ...state, sync: { ...state.sync, ...sync } };
+};
+
+/** Sends one batch. If the server can't read it, finds which items are at fault. */
+async function send(auth: string, items: OutboxItem[]): Promise<void> {
+  const account = accountOf(state.session);
+  let refused = false;
+  try {
+    await api.send(auth, items);
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 400) throw e;
+    if (items.length > 1) {
+      for (const item of items) await send(auth, [item]);
+      return;
+    }
+    refused = true;
+  }
+  // Someone else may have signed in, or the item may have changed, while this was on its way.
+  if (accountOf(state.session) !== account) return;
+  state = {
+    ...state,
+    outbox: refused
+      ? state.outbox.map((i) => (items.includes(i) ? { ...i, refused: true } : i))
+      : state.outbox.filter((i) => !items.includes(i)),
+  };
+  persist();
 }
 
-/** Records a user change: persists it and marks it as waiting to sync. */
-function update(changes: Partial<AccountData>) {
-  state = { ...state, ...changes, sync: { ...state.sync, pendingSync: true } };
+async function runSync(): Promise<void> {
+  const auth = await token.get();
+  const account = accountOf(state.session);
+  const current = () => isAccount() && accountOf(state.session) === account;
+  if (!current()) return;
+  try {
+    if (!auth) throw new ApiError("Signed out", 401);
+    for (;;) {
+      const next = state.outbox.filter((i) => !i.refused).slice(0, BATCH);
+      if (!next.length) break;
+      await send(auth, next);
+      if (!current()) return;
+    }
+    const remote = await api.state(auth);
+    if (!current()) return;
+    state = { ...state, ...mergeRemote(state, remote) };
+    setSync({ lastSyncedAt: new Date().toISOString(), problem: null });
+  } catch (e) {
+    if (!current()) return;
+    const status = e instanceof ApiError ? e.status : 0;
+    if (status === 401) {
+      // The session ended. Unsent changes stay on the phone for the next sign-in.
+      closeSession();
+      return;
+    }
+    setSync({ problem: status === 403 ? "rejected" : "unreachable" });
+    if (status !== 403) retryTimer = setTimeout(() => void syncNow(), RETRY_MS);
+  }
   persist();
   emit();
-  scheduleSync();
+}
+
+/** Sends what is waiting and fetches the team's updates. Safe to call at any time. */
+export function syncNow(): Promise<void> {
+  if (!isAccount() || !online) return Promise.resolve();
+  clearTimeout(retryTimer);
+  running ??= runSync().finally(() => {
+    running = null;
+    // Something was recorded while the last round was finishing.
+    if (isAccount() && !state.sync.problem && state.outbox.some((i) => !i.refused)) void syncNow();
+  });
+  return running;
+}
+
+/** Records a change on the phone and, for real accounts, queues it for the server. */
+function update(changes: Partial<AccountData>, toItem?: (data: AccountData) => OutboxItem) {
+  state = { ...state, ...changes };
+  if (isAccount()) {
+    if (toItem) {
+      const item = toItem(state);
+      state = {
+        ...state,
+        outbox: [...state.outbox.filter((i) => i.kind !== item.kind || i.ref !== item.ref), item],
+      };
+    }
+  } else {
+    setSync({ lastSyncedAt: new Date().toISOString() });
+  }
+  persist();
+  emit();
+  if (toItem) void syncNow();
 }
 
 function openSession(session: DemoSession, data: AccountData) {
-  clearTimeout(syncTimer);
+  clearTimeout(retryTimer);
   state = { ...state, ...data, session };
   void enqueue(() => AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session)));
   persist();
   emit();
-  scheduleSync();
+}
+
+function closeSession() {
+  clearTimeout(retryTimer);
+  const key = dataKey(accountOf(state.session));
+  // The server has everything, so leave no health data behind on the phone.
+  const erase = isAccount() && state.outbox.length === 0;
+  if (!erase) persist();
+  state = { ...state, ...demoData(), session: null };
+  void enqueue(() => AsyncStorage.multiRemove(erase ? [key, SESSION_KEY] : [SESSION_KEY]));
+  void token.clear();
+  emit();
 }
 
 /* ---------------- startup ---------------- */
+
+/** Earlier versions had accounts that lived only on the phone. They now sign up again. */
+const knownMode = (s: DemoSession | null) =>
+  s && ["guest", "demo_account", "account"].includes(s.mode) ? s : null;
 
 let started: Promise<void> | undefined;
 
@@ -207,13 +313,26 @@ export function hydrateStore(): Promise<void> {
     ]);
     const saved = await readJSON<AccountData>(dataKey(accountOf(savedSession)));
     // Without its data, an account would fall back to the demo patient, so sign out instead.
-    const session = savedSession?.mode === "local_account" && !saved ? null : savedSession;
-    state = { ...state, ...saved, session, onboarded: onboarded === "1", hydrated: true };
+    const session =
+      savedSession && accountOf(savedSession) !== DEMO_ACCOUNT && !saved
+        ? null
+        : knownMode(savedSession);
+    state = {
+      ...state,
+      ...(session ? saved : null),
+      session,
+      onboarded: onboarded === "1",
+      hydrated: true,
+    };
     emit();
     NetInfo.addEventListener((net) => {
       online = net.isConnected !== false;
-      scheduleSync();
+      void syncNow();
     });
+    AppState.addEventListener("change", (s) => {
+      if (s === "active") void syncNow();
+    });
+    void syncNow();
   })();
   return started;
 }
@@ -234,8 +353,18 @@ export function useStore(): StoreState {
 
 /* ---------------- actions ---------------- */
 
+const onlyIn = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const uid = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+function changeAppointment(id: string, changes: Partial<Appointment>) {
+  const current = state.appointments.find((a) => a.id === id);
+  if (!current) return;
+  const next = { ...current, ...changes };
+  update({ appointments: state.appointments.map((a) => (a.id === id ? next : a)) }, () =>
+    appointmentItem(next),
+  );
+}
 
 export const store = {
   getState,
@@ -258,50 +387,78 @@ export const store = {
     );
   },
 
-  /** Creates an empty on-device account. Returns false when the email is taken. */
-  async signUp(fullName: string, rawEmail: string): Promise<boolean> {
-    const email = normalizeEmail(rawEmail);
-    await writes;
-    if (await readJSON(dataKey(email))) return false;
+  /** Creates a real account on the TakeHealth server. Throws an ApiError when it can't. */
+  async signUp(account: NewAccount) {
+    const fullName = account.fullName.trim();
+    const phone = account.phone.trim();
+    const email = normalizeEmail(account.email);
+    const created = await api.register({ ...account, fullName, phone, email });
+    await token.set(created.token);
     openSession(
-      { mode: "local_account", displayName: fullName.trim(), email },
-      emptyData(fullName.trim(), email),
+      { mode: "account", displayName: fullName, email },
+      { ...emptyData(fullName, email, phone), registration: "PENDING" },
     );
-    return true;
+    void syncNow();
   },
 
-  /** Reopens an on-device account. Returns false when there is none for the email. */
-  async signIn(rawEmail: string): Promise<boolean> {
-    const email = normalizeEmail(rawEmail);
+  /** Signs in and brings back this person's data. Throws an ApiError when it can't. */
+  async signIn(rawEmail: string, password: string) {
+    const { token: auth, user } = await api.signIn(normalizeEmail(rawEmail), password);
+    const remote = await api.state(auth);
+    const email = normalizeEmail(user.email);
     await writes;
-    const saved = await readJSON<AccountData>(dataKey(email));
-    if (!saved) return false;
+    // Present only if changes were still waiting to be sent at the last sign-out.
+    const saved = await readJSON<AccountData>(dataKey(`account:${email}`));
+    await token.set(auth);
+    const local = {
+      ...emptyData(user.name, email, remote.registration?.phone),
+      ...saved,
+    };
     openSession(
-      { mode: "local_account", displayName: saved.profile.fullName, email },
-      { ...emptyData(saved.profile.fullName, email), ...saved },
+      { mode: "account", displayName: user.name, email },
+      {
+        ...mergeRemote(local, remote),
+        sync: { lastSyncedAt: new Date().toISOString(), problem: null },
+      },
     );
-    return true;
+    void syncNow();
   },
 
-  signOut() {
-    clearTimeout(syncTimer);
-    persist();
-    state = { ...state, session: null };
-    void enqueue(() => AsyncStorage.removeItem(SESSION_KEY));
-    emit();
+  async signOut() {
+    if (isAccount()) {
+      // Give unsent changes a moment to go, without trapping anyone who is offline.
+      await Promise.race([syncNow(), onlyIn(5000)]);
+      const auth = await token.get();
+      if (auth) void api.signOut(auth).catch(() => {});
+    }
+    if (state.session) closeSession();
   },
 
-  /** Erases the open account's data from this device and signs out. */
-  deleteAccountData() {
-    clearTimeout(syncTimer);
-    const key = dataKey(accountOf(state.session));
+  /** Puts the sample data back to how it started and signs out. */
+  resetSample() {
+    const key = dataKey(DEMO_ACCOUNT);
     state = { ...state, ...demoData(), session: null };
     void enqueue(() => AsyncStorage.multiRemove([key, SESSION_KEY]));
     emit();
   },
 
+  /**
+   * Asks TakeHealth to delete this account, then erases the phone's copy and signs out.
+   * Throws an ApiError, changing nothing, when the request can't be sent.
+   */
+  async requestDeletion() {
+    const auth = await token.get();
+    if (!auth) throw new ApiError("Sign in again, then retry.", 401);
+    await api.send(auth, [
+      { kind: "DELETION_REQUEST", ref: "account", capturedAt: new Date().toISOString(), data: {} },
+    ]);
+    void api.signOut(auth).catch(() => {});
+    state = { ...state, outbox: [] };
+    closeSession();
+  },
+
   updateProfile(profile: Partial<Profile>) {
-    update({ profile: { ...state.profile, ...profile } });
+    update({ profile: { ...state.profile, ...profile } }, profileItem);
     const { session } = state;
     if (session && session.mode !== "guest" && profile.fullName) {
       const next = { ...session, displayName: profile.fullName };
@@ -312,26 +469,36 @@ export const store = {
   },
 
   addMedicalItem(section: keyof MedicalProfile, item: Omit<MedicalItem, "id">) {
-    update({
-      medical: {
-        ...state.medical,
-        [section]: [...state.medical[section], { ...item, id: uid("med") }],
+    update(
+      {
+        medical: {
+          ...state.medical,
+          [section]: [...state.medical[section], { ...item, id: uid("med") }],
+        },
       },
-    });
+      profileItem,
+    );
   },
   removeMedicalItem(section: keyof MedicalProfile, id: string) {
-    update({
-      medical: { ...state.medical, [section]: state.medical[section].filter((i) => i.id !== id) },
-    });
+    update(
+      {
+        medical: {
+          ...state.medical,
+          [section]: state.medical[section].filter((i) => i.id !== id),
+        },
+      },
+      profileItem,
+    );
   },
 
   addMeasurement(m: Omit<Measurement, "id" | "recordedAt">) {
-    update({
-      measurements: [
-        { ...m, id: uid("m"), recordedAt: new Date().toISOString() },
-        ...state.measurements,
-      ],
-    });
+    const reading: Measurement = { ...m, id: uid("m"), recordedAt: new Date().toISOString() };
+    update({ measurements: [reading, ...state.measurements] }, () => ({
+      kind: "READING",
+      ref: reading.id,
+      capturedAt: reading.recordedAt,
+      data: reading,
+    }));
   },
 
   /** Duplicate-submission protection: an identical open request is a no-op. */
@@ -348,46 +515,63 @@ export const store = {
       createdAt: new Date().toISOString(),
       idempotencyKey: key,
     };
-    update({ appointments: [appointment, ...state.appointments] });
+    update({ appointments: [appointment, ...state.appointments] }, () =>
+      appointmentItem(appointment),
+    );
     return appointment;
   },
   cancelAppointment(id: string) {
-    update({
-      appointments: state.appointments.map((a) =>
-        a.id === id ? { ...a, status: "cancelled" } : a,
-      ),
-    });
+    changeAppointment(id, { status: "cancelled" });
   },
   rescheduleAppointment(id: string, preferredDate: string, preferredTime: string) {
-    update({
-      appointments: state.appointments.map((a) =>
-        a.id === id ? { ...a, preferredDate, preferredTime, status: "rescheduled" } : a,
-      ),
+    changeAppointment(id, {
+      preferredDate,
+      preferredTime,
+      status: isAccount() ? "awaiting_confirmation" : "rescheduled",
     });
   },
 
   toggleSavedFacility(id: string) {
     const saved = state.savedFacilities;
-    update({
-      savedFacilities: saved.includes(id) ? saved.filter((f) => f !== id) : [...saved, id],
-    });
+    update(
+      { savedFacilities: saved.includes(id) ? saved.filter((f) => f !== id) : [...saved, id] },
+      profileItem,
+    );
   },
 
   saveAssessment(assessment: AssessmentResult) {
-    update({ assessment });
+    update({ assessment }, () => assessmentItem(assessment));
   },
 
   updateConsents(consents: Partial<ConsentRecord>) {
-    update({ consents: { ...state.consents, ...consents, updatedAt: new Date().toISOString() } });
+    update(
+      { consents: { ...state.consents, ...consents, updatedAt: new Date().toISOString() } },
+      profileItem,
+    );
   },
 
-  recordShare(facilityId: string, sections: string[]) {
-    update({
-      shares: [
-        { id: uid("share"), facilityId, sections, sharedAt: new Date().toISOString() },
-        ...state.shares,
-      ],
-    });
+  recordShare(
+    facility: { id: string; name: string },
+    sections: { title: string; lines: string[] }[],
+    notes: string,
+  ) {
+    const share: SummaryShare = {
+      id: uid("share"),
+      facilityId: facility.id,
+      sections: sections.map((s) => s.title),
+      sharedAt: new Date().toISOString(),
+    };
+    update({ shares: [share, ...state.shares] }, () => ({
+      kind: "SUMMARY_SHARE",
+      ref: share.id,
+      capturedAt: share.sharedAt,
+      data: {
+        ...share,
+        facilityName: facility.name,
+        sections: sections.map(({ title, lines }) => ({ title, lines })),
+        notes: notes.trim(),
+      },
+    }));
   },
 
   markNotificationsRead() {
@@ -396,6 +580,23 @@ export const store = {
 };
 
 /* ---------------- derived values ---------------- */
+
+/** True for the guest and demo modes, whose data is fictional. */
+export const isSample = (s: Pick<StoreState, "session">) => s.session?.mode !== "account";
+
+/** One line on where this person's information stands. */
+export function syncText(s: StoreState): string {
+  if (isSample(s)) return "Sample data, kept on this device";
+  if (s.sync.problem === "rejected") return "Not being sent to TakeHealth";
+  if (s.outbox.some((i) => !i.refused))
+    return s.sync.problem ? "Saved here. We'll send it when we can" : "Sending your changes…";
+  if (s.outbox.length) return "Some changes couldn't be sent";
+  return s.sync.lastSyncedAt
+    ? `Up to date at ${formatTime(s.sync.lastSyncedAt)}`
+    : "Connecting to TakeHealth…";
+}
+
+/* ---------------- readings and visits ---------------- */
 
 /** BMI from the latest valid height and weight readings. */
 export function computeBmi(measurements: Measurement[]) {

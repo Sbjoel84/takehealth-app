@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { store } from "@/lib/store";
+import { fakeServer } from "@/test-utils/fakeServer";
 
 jest.mock("@expo-google-fonts/sora", () => ({ useFonts: () => [true, null] }));
 jest.mock("@expo-google-fonts/manrope", () => ({}));
@@ -12,8 +13,9 @@ const press = async (name: string | RegExp) => {
 };
 
 beforeEach(async () => {
+  fakeServer();
   await AsyncStorage.clear();
-  await act(async () => store.deleteAccountData());
+  await act(async () => store.resetSample());
 });
 
 describe("app", () => {
@@ -22,16 +24,23 @@ describe("app", () => {
     expect(await screen.findByText(/Your health journey starts/)).toBeTruthy();
   });
 
-  it("validates sign-up, then opens an empty home screen", async () => {
+  it("needs valid details and consent to sign up, then opens an empty home screen", async () => {
     await boot("/sign-up");
     await press("Create account");
     expect(await screen.findByText("Enter a valid email address")).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText("Full name"), "Bola Ade");
     await fireEvent.changeText(screen.getByLabelText("Email"), "bola@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Phone number"), "0803 000 0000");
     await fireEvent.changeText(screen.getByLabelText("Password"), "longenough");
+    await press("Create account");
+    expect(await screen.findByText(/Turn this on to create an account/)).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+    await fireEvent(screen.getByLabelText(/^Agree to TakeHealth/), "valueChange", true);
     await press("Create account");
     expect(await screen.findByText("Hello, Bola")).toBeTruthy();
     expect(screen.getByText("No upcoming visits")).toBeTruthy();
+    expect(await screen.findByText(/TakeHealth is reviewing your registration/)).toBeTruthy();
+    await act(async () => store.signOut());
   });
 
   it("goes from onboarding to sign-up", async () => {
@@ -44,11 +53,11 @@ describe("app", () => {
   it("opens the home screen from the demo account and returns to sign-in on sign-out", async () => {
     await act(async () => store.completeOnboarding());
     await boot("/");
-    await press("Use the demo account (Adaeze O.)");
-    expect(await screen.findByText("Hello, Adaeze")).toBeTruthy();
+    await press("Use the demo account (Joel Y.)");
+    expect(await screen.findByText("Hello, Joel")).toBeTruthy();
     await act(async () => store.signOut());
     expect(await screen.findByText("Welcome back")).toBeTruthy();
-    expect(screen.queryByText("Hello, Adaeze")).toBeNull();
+    expect(screen.queryByText("Hello, Joel")).toBeNull();
   });
 
   it.each([

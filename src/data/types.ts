@@ -68,6 +68,15 @@ export interface MedicalItem {
   detail?: string;
 }
 
+export interface MedicalProfile {
+  allergies: MedicalItem[];
+  medications: MedicalItem[];
+  conditions: MedicalItem[];
+  history: MedicalItem[];
+  procedures: MedicalItem[];
+  familyHistory: MedicalItem[];
+}
+
 export type MeasurementType =
   | "blood_pressure"
   | "heart_rate"
@@ -113,6 +122,10 @@ export interface Appointment {
   /** Demo idempotency key protecting against duplicate submissions. */
   idempotencyKey: string;
   note?: string;
+  /** Who TakeHealth booked the visit with, once confirmed. */
+  providerName?: string;
+  /** Why a request was declined. */
+  message?: string;
 }
 
 export interface ConsentRecord {
@@ -163,12 +176,12 @@ export interface AssessmentResult {
 }
 
 export interface DemoSession {
-  mode: "guest" | "demo_account" | "local_account";
+  mode: "guest" | "demo_account" | "account";
   displayName: string;
   email: string;
 }
 
-/** Local log of a simulated, explicitly consented summary share. */
+/** A visit summary the person agreed to share. */
 export interface SummaryShare {
   id: string;
   facilityId: string;

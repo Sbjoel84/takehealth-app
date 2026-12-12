@@ -3,8 +3,9 @@ import { SYMPTOM_CATEGORIES } from "@/data/mockData";
 import { formatDate, formatNgn, isValidPastDate, upcomingDays } from "@/lib/format";
 import { EMPTY_FILTERS, matchFacilities, needFromCategory, needFromFreeText } from "@/lib/matching";
 import { parseReading } from "@/lib/measurements";
-import { store } from "@/lib/store";
+import { store, syncNow } from "@/lib/store";
 import { buildSummary, summaryToText } from "@/lib/summary";
+import { fakeServer } from "@/test-utils/fakeServer";
 
 const category = (id: string) => SYMPTOM_CATEGORIES.find((c) => c.id === id)!;
 
@@ -94,45 +95,106 @@ describe("formatting and validation", () => {
 });
 
 describe("store", () => {
+  const bola = {
+    fullName: "Bola Ade",
+    email: "Bola@Example.com",
+    phone: "0803 000 0000",
+    password: "longenough",
+  };
+  const weigh = (value: number) =>
+    store.addMeasurement({ type: "weight", value, unit: "kg", source: "manual" });
+  const sent = () => server.accounts.get("bola@example.com")!.items;
+  let server: ReturnType<typeof fakeServer>;
+
   beforeEach(async () => {
+    server = fakeServer();
+    await store.signOut();
+    store.resetSample();
     await AsyncStorage.clear();
-    store.deleteAccountData();
   });
+  afterEach(() => store.signOut());
 
   it("starts a new account without the demo patient's medical data", async () => {
-    expect(await store.signUp("Bola Ade", "Bola@Example.com")).toBe(true);
+    await store.signUp(bola);
     const s = store.getState();
-    expect(s.session?.mode).toBe("local_account");
+    expect(s.session?.mode).toBe("account");
     expect(s.profile.fullName).toBe("Bola Ade");
     expect(s.medical.allergies).toEqual([]);
     expect(s.measurements).toEqual([]);
     expect(buildSummary(s)).toEqual([]);
   });
 
-  it("keeps an account's data through sign-out and refuses a duplicate sign-up", async () => {
-    await store.signUp("Bola Ade", "bola@example.com");
-    store.addMeasurement({ type: "weight", value: 70, unit: "kg", source: "manual" });
-    store.signOut();
-    await store.enterDemo("guest");
-    expect(store.getState().medical.allergies.length).toBeGreaterThan(0);
-    store.signOut();
-    expect(await store.signUp("Someone", "bola@example.com")).toBe(false);
-    expect(await store.signIn("BOLA@example.com ")).toBe(true);
+  it("sends what is recorded to TakeHealth and brings it back on sign-in", async () => {
+    await store.signUp(bola);
+    weigh(70);
+    store.updateProfile({ area: "Yaba" });
+    await syncNow();
+    expect(
+      sent()
+        .map((i) => i.kind)
+        .sort(),
+    ).toEqual(["PROFILE", "READING"]);
+    expect(store.getState().outbox).toEqual([]);
+
+    await store.signOut();
+    expect((await AsyncStorage.getAllKeys()).filter((k) => k.includes("bola"))).toEqual([]);
+    await store.signIn("BOLA@example.com ", "longenough");
     expect(store.getState().measurements.map((m) => m.value)).toEqual([70]);
-    expect(await store.signIn("nobody@example.com")).toBe(false);
+    expect(store.getState().profile.area).toBe("Yaba");
+  });
+
+  it("keeps offline changes on the phone until they can be sent", async () => {
+    await store.signUp(bola);
+    await syncNow();
+    server.online = false;
+    weigh(71);
+    await syncNow();
+    expect(store.getState().sync.problem).toBe("unreachable");
+    expect(store.getState().outbox).toHaveLength(1);
+
+    await store.signOut();
+    server.online = true;
+    await store.signIn("bola@example.com", "longenough");
+    expect(store.getState().measurements.map((m) => m.value)).toEqual([71]);
+    await syncNow();
+    expect(sent().map((i) => i.kind)).toEqual(["READING"]);
+  });
+
+  it("refuses a duplicate sign-up and a wrong password", async () => {
+    await store.signUp(bola);
+    await store.signOut();
+    await expect(store.signUp(bola)).rejects.toThrow(/already exists/);
+    await expect(store.signIn("bola@example.com", "wrong-one")).rejects.toThrow(/Invalid/);
+    expect(store.getState().session).toBeNull();
+  });
+
+  it("never sends the fictional data of the guest and demo modes", async () => {
+    await store.enterDemo("guest");
+    weigh(70);
+    await syncNow();
+    await store.enterDemo("demo_account");
+    store.updateProfile({ area: "Yaba" });
+    await syncNow();
+    expect(server.calls).toEqual([]);
   });
 
   it("never stores the password", async () => {
-    await store.signUp("Bola Ade", "bola@example.com");
+    await store.signUp(bola);
     const keys = await AsyncStorage.getAllKeys();
     const values = await Promise.all(keys.map((k) => AsyncStorage.getItem(k)));
-    expect(values.join()).not.toMatch(/password/i);
+    expect(values.join()).not.toMatch(/password|longenough/i);
   });
 
-  it("erases an account when its data is deleted", async () => {
-    await store.signUp("Bola Ade", "bola@example.com");
-    store.deleteAccountData();
-    expect(await store.signIn("bola@example.com")).toBe(false);
+  it("asks for deletion and clears the phone, but only once the request is sent", async () => {
+    await store.signUp(bola);
+    await syncNow();
+    server.online = false;
+    await expect(store.requestDeletion()).rejects.toThrow(/Can't reach/);
+    expect(store.getState().session).not.toBeNull();
+    server.online = true;
+    await store.requestDeletion();
+    expect(sent().map((i) => i.kind)).toContain("DELETION_REQUEST");
+    expect(store.getState().session).toBeNull();
   });
 
   it("blocks duplicate requests but allows rebooking after cancelling", async () => {
@@ -158,7 +220,7 @@ describe("summary", () => {
     const sections = buildSummary(store.getState());
     expect(sections.map((s) => s.id)).toContain("allergies");
     const text = summaryToText(
-      "Adaeze Okafor",
+      "Joel Yahaya",
       "Greenleaf",
       sections.filter((s) => s.id === "medications"),
       "",

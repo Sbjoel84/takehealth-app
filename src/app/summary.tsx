@@ -17,7 +17,7 @@ import {
 } from "@/components/ui";
 import { getFacility } from "@/data/facilities";
 import { formatDate, formatTime } from "@/lib/format";
-import { splitAppointments, store, useStore } from "@/lib/store";
+import { isSample, splitAppointments, store, useStore } from "@/lib/store";
 import { buildSummary, summaryToText } from "@/lib/summary";
 import { colors } from "@/theme";
 
@@ -25,6 +25,7 @@ export default function Summary() {
   const params = useLocalSearchParams<{ facilityId?: string }>();
   const state = useStore();
   const { appointments, savedFacilities, consents, profile, shares } = state;
+  const sample = isSample(state);
 
   // Facilities the user already has a relationship with, plus the one they came from.
   const recipients = [
@@ -59,14 +60,13 @@ export default function Summary() {
 
   const lastShare = recipient && shares.find((s) => s.facilityId === recipient.id);
 
-  const recordDemoShare = () => {
+  const share = () => {
     if (!recipient) return;
-    store.recordShare(
-      recipient.id,
-      included.map((s) => s.title),
-    );
+    store.recordShare(recipient, included, notes);
     setAgreed(false);
-    toast("Demo only: recorded on this device, nothing was sent");
+    toast(
+      sample ? "Sample mode: nothing was sent" : "Summary shared with TakeHealth for your visit",
+    );
   };
 
   const exportText = async () => {
@@ -84,7 +84,7 @@ export default function Summary() {
     <Screen back="Visit summary">
       <PageHeader
         title="Prepare for your visit"
-        subtitle="Choose what to include. Nothing leaves your device until you agree."
+        subtitle="Choose what to include. It isn't shared until you agree."
       />
 
       <Card title="Who is it for?">
@@ -174,7 +174,11 @@ export default function Summary() {
         <Card title="Your consent" style={{ gap: 14 }}>
           <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
             <Txt style={{ flex: 1 }}>
-              I agree to share the details shown above with {recipient.name} for this visit.
+              I agree to share the details shown above with{" "}
+              {sample
+                ? recipient.name
+                : `TakeHealth's care team, for my visit to ${recipient.name}`}
+              .
             </Txt>
             <Switch
               accessibilityLabel={`Agree to share with ${recipient.name}`}
@@ -184,7 +188,11 @@ export default function Summary() {
               thumbColor="#ffffff"
             />
           </View>
-          <Button title="Share with facility (demo)" disabled={!agreed} onPress={recordDemoShare} />
+          <Button
+            title={sample ? "Share with facility (demo)" : "Share with TakeHealth"}
+            disabled={!agreed}
+            onPress={share}
+          />
           <Button
             title="Send as text from my phone"
             icon={Share2}
@@ -193,12 +201,12 @@ export default function Summary() {
             onPress={() => void exportText()}
           />
           <Txt v="caption">
-            The demo option sends nothing. Sending as text opens your phone's share menu, and the
-            app you pick there will receive these details.
+            {sample ? "The demo option sends nothing. " : ""}Sending as text opens your phone's
+            share menu, and the app you pick there will receive these details.
           </Txt>
           {lastShare ? (
             <Txt v="caption">
-              Last demo share: {formatDate(lastShare.sharedAt)} at {formatTime(lastShare.sharedAt)}
+              Last shared: {formatDate(lastShare.sharedAt)} at {formatTime(lastShare.sharedAt)}
             </Txt>
           ) : null}
         </Card>
