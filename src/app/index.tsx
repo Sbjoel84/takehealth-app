@@ -69,15 +69,14 @@ function Onboarding() {
         <View style={styles.logoArea}>
           <PulseRing />
           <Animated.View entering={ZoomIn.duration(600)} style={styles.logoTile}>
-            <Logo height={50} />
+            <Logo height={62} />
           </Animated.View>
         </View>
         <Animated.View
           entering={FadeIn.delay(450).duration(500)}
           style={{ alignItems: "center", gap: 6 }}
         >
-          <Txt v="title">Hello, TakeHealth</Txt>
-          <Txt v="muted" style={{ textAlign: "center", maxWidth: 280 }}>
+          <Txt v="heading" style={{ textAlign: "center", maxWidth: 300 }}>
             Your health journey starts with finding the right care.
           </Txt>
         </Animated.View>
@@ -161,8 +160,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.leaf,
   },
   logoTile: {
-    paddingHorizontal: 24,
-    paddingVertical: 26,
+    paddingHorizontal: 22,
+    paddingVertical: 28,
     borderRadius: 32,
     backgroundColor: colors.card,
     boxShadow: "0 10px 30px -10px rgba(20, 40, 30, 0.25)",

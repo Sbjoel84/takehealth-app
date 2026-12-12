@@ -19,7 +19,7 @@ beforeEach(async () => {
 describe("app", () => {
   it("sends signed-out visitors to onboarding, not to health data", async () => {
     await boot("/my-health");
-    expect(await screen.findByText("Hello, TakeHealth")).toBeTruthy();
+    expect(await screen.findByText(/Your health journey starts/)).toBeTruthy();
   });
 
   it("validates sign-up, then opens an empty home screen", async () => {
