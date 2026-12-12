@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "TakeHealth",
+    "slug": "takehealth",
+    "scheme": "takehealth",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ng.takehealth.app"
+    },
+    "android": {
+      "package": "ng.takehealth.app",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#EBF4E2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#FAFCF7"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

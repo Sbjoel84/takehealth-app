@@ -1,0 +1,171 @@
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { CalendarCheck, HeartPulse, Search, Stethoscope } from "@/components/icons";
+import { FacilityRow } from "@/components/facility";
+import { Screen } from "@/components/layout";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  IconTile,
+  LinkText,
+  PageHeader,
+  StatusPill,
+  Txt,
+} from "@/components/ui";
+import { getFacility } from "@/data/facilities";
+import { formatDayMonth, formatTime } from "@/lib/format";
+import { computeBmi, latestMeasurements, splitAppointments, useStore } from "@/lib/store";
+import { colors, fonts, radius } from "@/theme";
+
+export default function Dashboard() {
+  const { session, appointments, measurements, savedFacilities, sync } = useStore();
+  const [concern, setConcern] = useState("");
+
+  const firstName = session?.displayName.split(" ")[0] || "there";
+  const next = splitAppointments(appointments).upcoming[0];
+  const latest = latestMeasurements(measurements);
+  const bmi = computeBmi(measurements);
+  const saved = savedFacilities.map(getFacility).filter((f) => f != null);
+
+  const syncText = sync.pendingSync
+    ? "Saving your latest changes…"
+    : sync.lastSyncedAt
+      ? `Saved on this device at ${formatTime(sync.lastSyncedAt)}`
+      : "Your information is saved on this device";
+
+  const search = () => {
+    const q = concern.trim();
+    router.navigate(q ? { pathname: "/find-care", params: { q, at: Date.now() } } : "/find-care");
+  };
+
+  const vitals = [
+    {
+      label: "Blood pressure",
+      value:
+        latest.blood_pressure && `${latest.blood_pressure.value}/${latest.blood_pressure.value2}`,
+      unit: "mmHg",
+    },
+    { label: "Heart rate", value: latest.heart_rate?.value, unit: "bpm" },
+    { label: "Weight", value: latest.weight?.value, unit: "kg" },
+    { label: "BMI", value: bmi?.value, unit: bmi ? `at ${bmi.heightCm} cm` : "" },
+  ];
+
+  return (
+    <Screen>
+      <PageHeader title={`Hello, ${firstName}`} subtitle={syncText} />
+
+      <Card style={{ gap: 12, backgroundColor: colors.secondary }}>
+        <Txt v="heading">What do you need help with?</Txt>
+        <Txt v="muted">
+          Tell us what you need. We'll help you find facilities equipped to provide the right care.
+        </Txt>
+        <Field
+          label="Health concern or service"
+          value={concern}
+          onChangeText={setConcern}
+          placeholder="e.g. chest pain, ECG, antenatal"
+          returnKeyType="search"
+          onSubmitEditing={search}
+        />
+        <Button title="Find the right care" icon={Search} onPress={search} />
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button
+            size="sm"
+            variant="outline"
+            title="Symptoms"
+            accessibilityLabel="Assess symptoms"
+            icon={Stethoscope}
+            style={{ flex: 1 }}
+            onPress={() => router.navigate("/assessment")}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            title="My health"
+            icon={HeartPulse}
+            style={{ flex: 1 }}
+            onPress={() => router.navigate("/my-health")}
+          />
+        </View>
+      </Card>
+
+      <Card
+        title="Upcoming care"
+        action={<LinkText title="All visits" onPress={() => router.push("/appointments")} />}
+      >
+        {next ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/appointments")}
+            style={{ flexDirection: "row", gap: 12 }}
+          >
+            <IconTile icon={CalendarCheck} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Txt v="strong">{next.reason}</Txt>
+              <Txt v="caption">
+                {next.facilityName} · {formatDayMonth(next.preferredDate)} · {next.preferredTime}
+              </Txt>
+              <StatusPill status={next.status} />
+            </View>
+          </Pressable>
+        ) : (
+          <EmptyState
+            icon={CalendarCheck}
+            title="No upcoming visits"
+            body="Appointment requests appear here with their current status."
+          />
+        )}
+      </Card>
+
+      <Card
+        title="Latest readings"
+        action={<LinkText title="View all" onPress={() => router.navigate("/my-health")} />}
+      >
+        <View style={styles.grid}>
+          {vitals.map((vital) => (
+            <View key={vital.label} style={styles.vital}>
+              <Txt v="caption" style={{ fontFamily: fonts.semibold }}>
+                {vital.label}
+              </Txt>
+              <Txt v="heading" style={{ fontSize: 20, lineHeight: 28 }}>
+                {vital.value ?? "—"}
+                {vital.value != null ? <Txt v="caption"> {vital.unit}</Txt> : null}
+              </Txt>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card title="Saved facilities">
+        {saved.length ? (
+          <View style={{ gap: 8 }}>
+            {saved.map((f) => (
+              <FacilityRow key={f.id} facility={f} />
+            ))}
+          </View>
+        ) : (
+          <Txt v="muted">Save a facility in Find care to keep it here.</Txt>
+        )}
+      </Card>
+
+      <Txt v="caption" style={{ textAlign: "center" }}>
+        TakeHealth prototype · facilities, people and prices are fictional
+      </Txt>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  vital: {
+    flexGrow: 1,
+    flexBasis: "45%",
+    padding: 12,
+    gap: 2,
+    borderRadius: radius.md,
+    backgroundColor: colors.muted,
+  },
+});

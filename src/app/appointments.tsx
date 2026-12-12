@@ -1,0 +1,129 @@
+import { useState } from "react";
+import { Alert, View } from "react-native";
+import { router } from "expo-router";
+import { CalendarCheck, FileText } from "@/components/icons";
+import { RescheduleSheet } from "@/components/booking";
+import { FacilityImage, openFacility } from "@/components/facility";
+import { Screen } from "@/components/layout";
+import { toast } from "@/components/toast";
+import { Button, Card, EmptyState, PageHeader, StatusPill, Txt } from "@/components/ui";
+import { getFacility } from "@/data/facilities";
+import type { Appointment } from "@/data/types";
+import { formatDayMonth } from "@/lib/format";
+import { splitAppointments, store, useStore } from "@/lib/store";
+
+export default function Appointments() {
+  const { appointments } = useStore();
+  const { upcoming, past } = splitAppointments(appointments);
+  const [moving, setMoving] = useState<Appointment | null>(null);
+
+  return (
+    <Screen back="Appointments">
+      <PageHeader
+        title="Your visits"
+        subtitle="A visit is only final once the facility confirms it."
+      />
+      {appointments.length === 0 ? (
+        <EmptyState
+          icon={CalendarCheck}
+          title="No appointments yet"
+          body="Find a facility that fits your needs, then request a visit."
+          action={
+            <Button
+              title="Find care"
+              variant="secondary"
+              onPress={() => router.navigate("/find-care")}
+            />
+          }
+        />
+      ) : null}
+      {upcoming.length ? <Txt v="section">Upcoming</Txt> : null}
+      {upcoming.map((a) => (
+        <AppointmentCard key={a.id} appointment={a} onMove={() => setMoving(a)} />
+      ))}
+      {past.length ? <Txt v="section">Past</Txt> : null}
+      {past.map((a) => (
+        <AppointmentCard key={a.id} appointment={a} />
+      ))}
+      {moving ? <RescheduleSheet appointment={moving} onClose={() => setMoving(null)} /> : null}
+    </Screen>
+  );
+}
+
+/** Without `onMove` the card is read-only history. */
+function AppointmentCard({
+  appointment: a,
+  onMove,
+}: {
+  appointment: Appointment;
+  onMove?: () => void;
+}) {
+  const confirmCancel = () =>
+    Alert.alert("Cancel this appointment?", `${a.reason} at ${a.facilityName}`, [
+      { text: "Keep it", style: "cancel" },
+      {
+        text: "Cancel appointment",
+        style: "destructive",
+        onPress: () => {
+          store.cancelAppointment(a.id);
+          toast("Appointment cancelled");
+        },
+      },
+    ]);
+
+  return (
+    <Card style={{ gap: 14 }}>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <FacilityImage facility={getFacility(a.facilityId)} size={60} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt v="strong">{a.reason}</Txt>
+          <Txt v="caption">{a.facilityName}</Txt>
+          <Txt v="caption">
+            {formatDayMonth(a.preferredDate)} · {a.preferredTime}
+          </Txt>
+          {a.note ? <Txt v="caption">Note: {a.note}</Txt> : null}
+          <View style={{ marginTop: 4 }}>
+            <StatusPill status={a.status} />
+          </View>
+        </View>
+      </View>
+      {onMove ? (
+        <View style={{ gap: 8 }}>
+          <Button
+            size="sm"
+            variant="secondary"
+            title="Prepare visit summary"
+            icon={FileText}
+            onPress={() =>
+              router.push({ pathname: "/summary", params: { facilityId: a.facilityId } })
+            }
+          />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Button
+              size="sm"
+              variant="outline"
+              title="Reschedule"
+              style={{ flex: 1 }}
+              onPress={onMove}
+            />
+            <Button
+              size="sm"
+              variant="destructiveGhost"
+              title="Cancel"
+              accessibilityLabel={`Cancel ${a.reason}`}
+              style={{ flex: 1 }}
+              onPress={confirmCancel}
+            />
+          </View>
+        </View>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          title="View facility"
+          onPress={() => openFacility(a.facilityId)}
+        />
+      )}
+    </Card>
+  );
+}
