@@ -1,21 +1,13 @@
 import type { ComponentRef, ReactNode, Ref } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, Bell, WifiOff, X } from "@/components/icons";
+import { ArrowLeft, Bell, Moon, Sun, WifiOff, X } from "@/components/icons";
 import { Logo } from "@/components/brand";
 import { Txt } from "@/components/ui";
 import { useOnline } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
-import { colors, fonts } from "@/theme";
+import { createStyles, fonts, useColors, useMode, setMode } from "@/theme";
 
 /** Goes back when there is history, otherwise home (deep links, reloads). */
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -29,6 +21,8 @@ function RoundButton({
   onPress: () => void;
   children: ReactNode;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,7 +36,21 @@ function RoundButton({
   );
 }
 
+function ModeSwitch() {
+  const colors = useColors();
+  const dark = useMode() === "dark";
+  const Icon = dark ? Sun : Moon;
+  const other = dark ? "light" : "dark";
+  return (
+    <RoundButton label={`Switch to ${other} mode`} onPress={() => setMode(other)}>
+      <Icon size={20} color={colors.primary} />
+    </RoundButton>
+  );
+}
+
 function NotificationBell() {
+  const colors = useColors();
+  const styles = useStyles();
   const unread = useStore().notifications.filter((n) => !n.read).length;
   return (
     <RoundButton
@@ -76,6 +84,8 @@ export function Screen({
   children: ReactNode;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const online = useOnline();
   return (
@@ -95,6 +105,7 @@ export function Screen({
             <View style={{ flex: 1, alignItems: "flex-start" }}>
               <Logo height={24} />
             </View>
+            <ModeSwitch />
             <NotificationBell />
           </>
         )}
@@ -138,6 +149,8 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -171,6 +184,7 @@ export function Sheet({
 
 /** "Label: value" row used in summaries and profile cards. */
 export function Row({ label, value }: { label: string; value?: string | null }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Txt v="muted" style={{ flex: 2, fontFamily: fonts.semibold }}>
@@ -181,7 +195,7 @@ export function Row({ label, value }: { label: string; value?: string | null }) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -212,7 +226,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 14, color: "#ffffff" },
+  badgeText: {
+    fontFamily: fonts.bold,
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: colors.onDestructive,
+  },
   offline: {
     flexDirection: "row",
     alignItems: "center",
@@ -230,4 +249,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 5 },
-});
+}));

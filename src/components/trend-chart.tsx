@@ -5,7 +5,7 @@ import { Txt } from "@/components/ui";
 import type { Measurement } from "@/data/types";
 import { formatDate } from "@/lib/format";
 import { MEASUREMENTS, SOURCE_LABELS, formatReading } from "@/lib/measurements";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 const HEIGHT = 84;
 const PAD = 8;
@@ -15,6 +15,7 @@ const PAD = 8;
  * be empty. Points are placed by date; tapping shows the nearest reading.
  */
 export function TrendChart({ readings }: { readings: Measurement[] }) {
+  const colors = useColors();
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
 

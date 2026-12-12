@@ -25,7 +25,7 @@ import {
   type MatchFilters,
 } from "@/lib/matching";
 import { store, useStore } from "@/lib/store";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 type SearchState = { kind: "text"; text: string } | { kind: "category"; id: string } | null;
 
@@ -189,6 +189,7 @@ function FilterSheet({
   onApply: (f: MatchFilters) => void;
   onClose: () => void;
 }) {
+  const colors = useColors();
   const [draft, setDraft] = useState(filters);
   const toggleType = (type: string) =>
     setDraft({

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, Linking, Pressable, ScrollView, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Phone, Search, TriangleAlert } from "@/components/icons";
 import { MatchCard, openFacility } from "@/components/facility";
@@ -23,7 +23,7 @@ import { formatDate } from "@/lib/format";
 import { matchFacilities, needFromCategory } from "@/lib/matching";
 import { MEASUREMENTS, MEASUREMENT_TYPES } from "@/lib/measurements";
 import { isSample, latestMeasurements, store, useStore } from "@/lib/store";
-import { colors, fonts, radius } from "@/theme";
+import { createStyles, fonts, radius, useColors } from "@/theme";
 
 /** Nigeria's national emergency number. */
 const EMERGENCY_NUMBER = "112";
@@ -42,6 +42,8 @@ const WHEN = ["Today", "Within this week", "A few weeks ago", "Months ago or lon
 const SEVERITY = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 
 export default function Assessment() {
+  const styles = useStyles();
+  const colors = useColors();
   const state = useStore();
   const { assessment, measurements, savedFacilities } = state;
   const [view, setView] = useState<Stage>("category");
@@ -385,7 +387,7 @@ export default function Assessment() {
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: {
     flexGrow: 1,
@@ -407,7 +409,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: "#f5b5b6",
+    borderColor: colors.destructiveBorder,
     backgroundColor: colors.destructiveSoft,
   },
   emergency: {
@@ -415,7 +417,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: "#f5b5b6",
+    borderColor: colors.destructiveBorder,
     backgroundColor: colors.destructiveSoft,
   },
-});
+}));

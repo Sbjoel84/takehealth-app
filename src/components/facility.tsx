@@ -1,11 +1,11 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { Image } from "expo-image";
 import { ChevronRight } from "@/components/icons";
 import { Button, Card, MatchPill, Pill, Txt } from "@/components/ui";
 import type { Facility, MatchResult } from "@/data/types";
 import { formatNgn } from "@/lib/format";
-import { colors, fonts, radius } from "@/theme";
+import { createStyles, fonts, radius, useColors } from "@/theme";
 
 export const openFacility = (id: string) =>
   router.push({ pathname: "/facilities/[id]", params: { id } });
@@ -14,6 +14,7 @@ export const distanceLabel = (f: Facility) =>
   f.distanceKm != null ? `${f.distanceKm} km` : "Distance unknown";
 
 export function FacilityImage({ facility, size }: { facility?: Facility; size: number }) {
+  const colors = useColors();
   return (
     <Image
       source={facility?.image}
@@ -26,6 +27,8 @@ export function FacilityImage({ facility, size }: { facility?: Facility; size: n
 
 /** Compact tappable facility row. */
 export function FacilityRow({ facility }: { facility: Facility }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -57,6 +60,8 @@ export function MatchCard({
   saved: boolean;
   onToggleSave: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { facility, score, matchLabel, reasons } = result;
   return (
     <Card style={{ padding: 14, gap: 12 }}>
@@ -114,7 +119,7 @@ export function MatchCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -126,4 +131,4 @@ const styles = StyleSheet.create({
   },
   reasons: { gap: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.leaf, marginTop: 6 },
-});
+}));

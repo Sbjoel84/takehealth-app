@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -15,11 +14,11 @@ import * as Haptics from "expo-haptics";
 import { CircleAlert, Info, type LucideIcon } from "@/components/icons";
 import type { AppointmentStatus, MatchLabel } from "@/data/types";
 import { isSample, useStore } from "@/lib/store";
-import { colors, fonts, radius } from "@/theme";
+import { createStyles, fonts, radius, useColors, useMode, type Colors } from "@/theme";
 
 /* ---------------- text ---------------- */
 
-const textStyles = StyleSheet.create({
+const useTextStyles = createStyles((colors) => ({
   title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 31, color: colors.foreground },
   heading: { fontFamily: fonts.display, fontSize: 17, lineHeight: 24, color: colors.foreground },
   section: {
@@ -41,9 +40,14 @@ const textStyles = StyleSheet.create({
   },
   label: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.foreground },
   link: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.primary },
-});
+}));
 
-export function Txt({ v = "body", style, ...rest }: TextProps & { v?: keyof typeof textStyles }) {
+export function Txt({
+  v = "body",
+  style,
+  ...rest
+}: TextProps & { v?: keyof ReturnType<typeof useTextStyles> }) {
+  const textStyles = useTextStyles();
   const heading = v === "title" || v === "heading" || v === "section";
   return (
     <Text
@@ -59,10 +63,9 @@ export function Txt({ v = "body", style, ...rest }: TextProps & { v?: keyof type
 type ButtonVariant =
   "primary" | "secondary" | "outline" | "ghost" | "destructive" | "destructiveGhost";
 
-const buttonColors: Record<
-  ButtonVariant,
-  { bg: string; pressed: string; fg: string; border?: string }
-> = {
+const buttonColors = (
+  colors: Colors,
+): Record<ButtonVariant, { bg: string; pressed: string; fg: string; border?: string }> => ({
   primary: { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary },
   secondary: { bg: colors.secondary, pressed: colors.leafSoft, fg: colors.primary },
   outline: {
@@ -72,9 +75,13 @@ const buttonColors: Record<
     border: colors.inputBorder,
   },
   ghost: { bg: "transparent", pressed: colors.secondary, fg: colors.primary },
-  destructive: { bg: colors.destructive, pressed: "#a9161a", fg: "#ffffff" },
+  destructive: {
+    bg: colors.destructive,
+    pressed: colors.destructivePressed,
+    fg: colors.onDestructive,
+  },
   destructiveGhost: { bg: "transparent", pressed: colors.destructiveSoft, fg: colors.destructive },
-};
+});
 
 export function Button({
   title,
@@ -99,7 +106,9 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
-  const c = buttonColors[variant];
+  const colors = useColors();
+  const styles = useStyles();
+  const c = buttonColors(colors)[variant];
   const off = disabled || loading;
   const iconSize = size === "sm" ? 16 : 18;
   return (
@@ -150,6 +159,8 @@ export function Chip({
   onPress: () => void;
   role?: "button" | "radio" | "checkbox";
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole={role}
@@ -180,6 +191,7 @@ export function ChipSelect<T extends string | number | null>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.wrap} accessibilityRole="radiogroup">
       {options.map((o) => (
@@ -196,6 +208,7 @@ export function ChipSelect<T extends string | number | null>({
 }
 
 export function Wrap({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return <View style={styles.wrap}>{children}</View>;
 }
 
@@ -212,6 +225,7 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.card, style]}>
       {title ? (
@@ -228,6 +242,7 @@ export function Card({
 }
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+  const styles = useStyles();
   const sample = isSample(useStore());
   return (
     <View style={{ gap: 4 }}>
@@ -253,6 +268,7 @@ export function EmptyState({
   body: string;
   action?: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
       <IconTile icon={icon} round />
@@ -268,6 +284,8 @@ export function EmptyState({
 }
 
 export function IconTile({ icon: Icon, round }: { icon: LucideIcon; round?: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={[styles.iconTile, round && { borderRadius: radius.full }]}>
       <Icon size={22} color={colors.primary} />
@@ -275,22 +293,29 @@ export function IconTile({ icon: Icon, round }: { icon: LucideIcon; round?: bool
   );
 }
 
-const noticeTones = {
+const noticeTones = (colors: Colors) => ({
   info: { bg: colors.leafSoft, border: colors.leafBorder, fg: colors.accentForeground },
-  warning: { bg: colors.amberSoft, border: "#fcd34d", fg: colors.amber },
-  error: { bg: colors.destructiveSoft, border: "#f5b5b6", fg: "#8f1215" },
-};
+  warning: { bg: colors.amberSoft, border: colors.amberBorder, fg: colors.amber },
+  error: {
+    bg: colors.destructiveSoft,
+    border: colors.destructiveBorder,
+    fg: colors.onDestructiveSoft,
+  },
+});
 
 export function Notice({
   tone = "info",
   children,
   action,
 }: {
-  tone?: keyof typeof noticeTones;
+  tone?: keyof ReturnType<typeof noticeTones>;
   children: ReactNode;
   action?: ReactNode;
 }) {
-  const t = noticeTones[tone];
+  const colors = useColors();
+  const styles = useStyles();
+  const textStyles = useTextStyles();
+  const t = noticeTones(colors)[tone];
   const Icon = tone === "info" ? Info : CircleAlert;
   return (
     <View
@@ -310,16 +335,18 @@ export function Notice({
 
 /* ---------------- pills ---------------- */
 
-const pillTones = {
+const pillTones = (colors: Colors) => ({
   primary: { bg: colors.primary, fg: colors.onPrimary },
   soft: { bg: colors.leafSoft, fg: colors.accentForeground },
   muted: { bg: colors.muted, fg: colors.mutedForeground },
   amber: { bg: colors.amberSoft, fg: colors.amber },
-};
-type PillTone = keyof typeof pillTones;
+});
+type PillTone = keyof ReturnType<typeof pillTones>;
 
 export function Pill({ label, tone = "muted" }: { label: string; tone?: PillTone }) {
-  const t = pillTones[tone];
+  const colors = useColors();
+  const styles = useStyles();
+  const t = pillTones(colors)[tone];
   return (
     <View style={[styles.pill, { backgroundColor: t.bg }]}>
       <Text style={[styles.pillText, { color: t.fg }]}>{label}</Text>
@@ -363,13 +390,18 @@ export function Field({
   style,
   ...input
 }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+  const mode = useMode();
+  const colors = useColors();
+  const styles = useStyles();
+  const textStyles = useTextStyles();
   return (
     <View style={{ gap: 6 }}>
       <Txt v="label">{label}</Txt>
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={error ?? hint}
-        placeholderTextColor="#6b7684"
+        placeholderTextColor={colors.placeholder}
+        keyboardAppearance={mode}
         {...input}
         style={[
           styles.input,
@@ -392,7 +424,7 @@ export function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   button: {
     minHeight: 50,
     paddingHorizontal: 18,
@@ -471,4 +503,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.foreground,
   },
-});
+}));

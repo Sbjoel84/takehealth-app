@@ -27,7 +27,7 @@ import type { HealthRecordRef, MeasurementSource, MeasurementType } from "@/data
 import { formatDate } from "@/lib/format";
 import { MEASUREMENTS, MEASUREMENT_TYPES, parseReading } from "@/lib/measurements";
 import { computeBmi, store, useStore } from "@/lib/store";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 const RECORD_ICONS: Record<HealthRecordRef["kind"], LucideIcon> = {
   lab_result: FlaskConical,
@@ -47,6 +47,7 @@ const SOURCE_OPTIONS: { value: MeasurementSource; label: string }[] = [
 ];
 
 export default function MyHealth() {
+  const colors = useColors();
   const { measurements, records } = useStore();
   const [adding, setAdding] = useState(false);
   const bmi = computeBmi(measurements);

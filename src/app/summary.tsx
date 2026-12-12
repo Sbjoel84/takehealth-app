@@ -19,9 +19,10 @@ import { getFacility } from "@/data/facilities";
 import { formatDate, formatTime } from "@/lib/format";
 import { isSample, splitAppointments, store, useStore } from "@/lib/store";
 import { buildSummary, summaryToText } from "@/lib/summary";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 export default function Summary() {
+  const colors = useColors();
   const params = useLocalSearchParams<{ facilityId?: string }>();
   const state = useStore();
   const { appointments, savedFacilities, consents, profile, shares } = state;

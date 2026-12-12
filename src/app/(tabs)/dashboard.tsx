@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { CalendarCheck, HeartPulse, Search, Stethoscope } from "@/components/icons";
 import { FacilityRow } from "@/components/facility";
@@ -19,9 +19,11 @@ import {
 import { getFacility } from "@/data/facilities";
 import { formatDayMonth } from "@/lib/format";
 import { computeBmi, latestMeasurements, splitAppointments, syncText, useStore } from "@/lib/store";
-import { colors, fonts, radius } from "@/theme";
+import { createStyles, fonts, radius, useColors } from "@/theme";
 
 export default function Dashboard() {
+  const colors = useColors();
+  const styles = useStyles();
   const state = useStore();
   const { session, appointments, measurements, savedFacilities, registration } = state;
   const [concern, setConcern] = useState("");
@@ -166,7 +168,7 @@ export default function Dashboard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   vital: {
     flexGrow: 1,
@@ -176,4 +178,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.muted,
   },
-});
+}));

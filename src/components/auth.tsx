@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Logo } from "@/components/brand";
 import { LinkText, Txt } from "@/components/ui";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 export function AuthScreen({
   title,
@@ -15,6 +15,7 @@ export function AuthScreen({
   subtitle: string;
   children: ReactNode;
 }) {
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   return (
     <LinearGradient

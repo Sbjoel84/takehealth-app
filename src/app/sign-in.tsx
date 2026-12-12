@@ -7,9 +7,10 @@ import { Button, Field, LinkText, Notice, Txt } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { isValidEmail } from "@/lib/format";
 import { store } from "@/lib/store";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 export default function SignIn() {
+  const colors = useColors();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);

@@ -1,6 +1,8 @@
+import { StyleSheet } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { store } from "@/lib/store";
+import { loadTheme } from "@/theme";
 import { fakeServer } from "@/test-utils/fakeServer";
 
 jest.mock("@expo-google-fonts/sora", () => ({ useFonts: () => [true, null] }));
@@ -76,6 +78,23 @@ describe("app", () => {
     await store.enterDemo("demo_account");
     await boot(url);
     expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it("switches between light and dark mode and remembers the choice", async () => {
+    const titleColor = () => StyleSheet.flatten(screen.getByText("Hello, Joel").props.style).color;
+    await store.enterDemo("demo_account");
+    await boot("/dashboard");
+    await screen.findByText("Hello, Joel");
+    const light = titleColor();
+    await press("Switch to dark mode");
+    expect(titleColor()).not.toBe(light);
+    expect(await AsyncStorage.getItem("takehealth:v1:theme")).toBe("dark");
+    await press("Switch to light mode");
+    expect(titleColor()).toBe(light);
+    await AsyncStorage.setItem("takehealth:v1:theme", "dark");
+    await act(loadTheme);
+    expect(titleColor()).not.toBe(light);
+    await press("Switch to light mode");
   });
 
   it("puts emergency guidance ahead of matches when a red flag is chosen", async () => {

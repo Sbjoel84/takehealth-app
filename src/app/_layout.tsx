@@ -13,11 +13,13 @@ import { Sora_700Bold, useFonts } from "@expo-google-fonts/sora";
 import { ToastHost } from "@/components/toast";
 import { Button, Txt } from "@/components/ui";
 import { hydrateStore, useStore } from "@/lib/store";
-import { colors } from "@/theme";
+import { useColors, loadTheme, useMode } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const colors = useColors();
+  const mode = useMode();
   const { hydrated, onboarded, session } = useStore();
   const [fontsLoaded, fontError] = useFonts({
     Manrope_500Medium,
@@ -29,7 +31,8 @@ export default function RootLayout() {
   const ready = hydrated && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    void hydrateStore();
+    // The theme first, so the app never opens in one mode and flips to the other.
+    void loadTheme().then(hydrateStore);
   }, []);
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
@@ -66,6 +69,7 @@ export default function RootLayout() {
 }
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const colors = useColors();
   useEffect(() => {
     console.error(error);
     void SplashScreen.hideAsync();

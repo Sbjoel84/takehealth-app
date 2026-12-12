@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Sheet } from "@/components/layout";
 import { toast } from "@/components/toast";
@@ -7,7 +7,7 @@ import { Button, ChipSelect, Field, Notice, Txt } from "@/components/ui";
 import type { Appointment, Facility } from "@/data/types";
 import { upcomingDays } from "@/lib/format";
 import { isSample, store, useStore } from "@/lib/store";
-import { colors, fonts, radius } from "@/theme";
+import { createStyles, fonts, radius, useColors } from "@/theme";
 
 const DAYS_AHEAD = 30;
 const SLOTS = ["9:00 AM", "10:30 AM", "12:00 PM", "2:00 PM", "3:30 PM", "5:00 PM"];
@@ -23,6 +23,8 @@ function DayAndTime({
   onDate: (d: string) => void;
   onTime: (t: string) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   // Keep an existing time that isn't one of the standard slots.
   const slots = SLOTS.includes(time) ? SLOTS : [time, ...SLOTS];
   return (
@@ -168,7 +170,7 @@ export function RescheduleSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   day: {
     width: 66,
     paddingVertical: 10,
@@ -178,4 +180,4 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
     backgroundColor: colors.card,
   },
-});
+}));

@@ -1,12 +1,12 @@
 import { useCallback } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { Bell } from "@/components/icons";
 import { Screen } from "@/components/layout";
 import { Button, EmptyState, Pill, Txt } from "@/components/ui";
 import type { NotificationItem } from "@/data/types";
 import { store, syncNow, useStore } from "@/lib/store";
-import { colors, radius } from "@/theme";
+import { createStyles, radius } from "@/theme";
 
 const TARGETS: Record<NotificationItem["kind"], Href> = {
   appointment: "/appointments",
@@ -16,6 +16,7 @@ const TARGETS: Record<NotificationItem["kind"], Href> = {
 };
 
 export default function Notifications() {
+  const styles = useStyles();
   const { notifications } = useStore();
   useFocusEffect(
     useCallback(() => {
@@ -66,7 +67,7 @@ export default function Notifications() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   item: {
     gap: 4,
     padding: 14,
@@ -76,4 +77,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   unread: { borderColor: colors.leafBorder, backgroundColor: colors.leafSoft },
-});
+}));

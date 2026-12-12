@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FlatList, StyleSheet, View, useWindowDimensions } from "react-native";
+import { FlatList, View, useWindowDimensions } from "react-native";
 import { Redirect, router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
@@ -18,7 +18,7 @@ import { ArrowRight, ClipboardList, HeartPulse, MapPin } from "@/components/icon
 import { Logo } from "@/components/brand";
 import { Button, IconTile, Txt } from "@/components/ui";
 import { store, useStore } from "@/lib/store";
-import { colors, radius } from "@/theme";
+import { createStyles, radius, useColors } from "@/theme";
 
 const SLIDES = [
   {
@@ -48,6 +48,8 @@ export default function Index() {
 }
 
 function Onboarding() {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
@@ -132,6 +134,7 @@ function Onboarding() {
 
 /** Soft ring behind the logo. Stays still when the device asks for reduced motion. */
 function PulseRing() {
+  const styles = useStyles();
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.value = withRepeat(
@@ -149,7 +152,7 @@ function PulseRing() {
   return <Animated.View style={[styles.ring, ring]} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   hero: { flex: 1, alignItems: "center", justifyContent: "center", gap: 28, paddingHorizontal: 24 },
   logoArea: { width: 150, height: 150, alignItems: "center", justifyContent: "center" },
   ring: {
@@ -179,4 +182,4 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.inputBorder },
   dotActive: { width: 24, backgroundColor: colors.primary },
   actions: { flexDirection: "row", gap: 10, paddingHorizontal: 20 },
-});
+}));

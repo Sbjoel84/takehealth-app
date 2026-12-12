@@ -7,9 +7,10 @@ import { Button, Field, Notice, Txt } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { isValidEmail } from "@/lib/format";
 import { store } from "@/lib/store";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 export default function SignUp() {
+  const colors = useColors();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");

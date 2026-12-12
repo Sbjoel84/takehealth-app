@@ -8,7 +8,7 @@ import {
   type LucideIcon,
 } from "@/components/icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, fonts } from "@/theme";
+import { fonts, useColors } from "@/theme";
 
 /** Home is the first tab shown, including straight after signing in. */
 export const unstable_settings = { anchor: "dashboard" };
@@ -22,6 +22,7 @@ const TABS: { name: string; title: string; icon: LucideIcon }[] = [
 ];
 
 export default function TabsLayout() {
+  const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   return (
     <Tabs

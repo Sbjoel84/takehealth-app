@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, StyleSheet, Text } from "react-native";
+import { AccessibilityInfo, Text } from "react-native";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, fonts, radius } from "@/theme";
+import { createStyles, fonts, radius } from "@/theme";
 
 let show: ((message: string) => void) | undefined;
 
@@ -13,6 +13,7 @@ export function toast(message: string) {
 }
 
 export function ToastHost() {
+  const styles = useStyles();
   const [current, setCurrent] = useState<{ id: number; message: string } | null>(null);
   const insets = useSafeAreaInsets();
 
@@ -42,7 +43,7 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   toast: {
     position: "absolute",
     pointerEvents: "none",
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 14,
     lineHeight: 20,
-    color: "#ffffff",
+    color: colors.background,
     textAlign: "center",
   },
-});
+}));

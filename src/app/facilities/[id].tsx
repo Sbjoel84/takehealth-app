@@ -22,7 +22,7 @@ import type { Facility } from "@/data/types";
 import { formatNgn } from "@/lib/format";
 import { FACILITY_TYPE_LABELS } from "@/lib/matching";
 import { store, useStore } from "@/lib/store";
-import { colors, radius } from "@/theme";
+import { radius, useColors } from "@/theme";
 
 async function openDirections({ lat, lng, name }: Facility) {
   const label = encodeURIComponent(name);
@@ -41,6 +41,7 @@ async function openDirections({ lat, lng, name }: Facility) {
 }
 
 function CheckList({ items }: { items: string[] }) {
+  const colors = useColors();
   return (
     <View style={{ gap: 8 }}>
       {items.map((item) => (
@@ -54,6 +55,7 @@ function CheckList({ items }: { items: string[] }) {
 }
 
 export default function FacilityDetail() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { savedFacilities } = useStore();
   const [booking, setBooking] = useState(false);

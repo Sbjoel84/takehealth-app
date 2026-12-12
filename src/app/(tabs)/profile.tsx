@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Alert, Pressable, Switch, View } from "react-native";
 import { router } from "expo-router";
 import { LogOut, Pencil, Plus, Trash2, X } from "@/components/icons";
 import { Row, Screen, Sheet } from "@/components/layout";
@@ -11,7 +11,7 @@ import { formatDate, initials } from "@/lib/format";
 import { FACILITY_TYPE_LABELS } from "@/lib/matching";
 import { CONSULTATION_LABELS, GENDER_LABELS } from "@/lib/profile-options";
 import { isSample, profileCompletion, store, useStore, type MedicalProfile } from "@/lib/store";
-import { colors, fonts, radius } from "@/theme";
+import { createStyles, fonts, radius, useColors } from "@/theme";
 
 const MEDICAL_SECTIONS: { key: keyof MedicalProfile; title: string; placeholder: string }[] = [
   { key: "allergies", title: "Allergies", placeholder: "e.g. Penicillin" },
@@ -47,6 +47,8 @@ const CONSENTS: { key: Exclude<keyof ConsentRecord, "updatedAt">; title: string;
   ];
 
 export default function Profile() {
+  const styles = useStyles();
+  const colors = useColors();
   const state = useStore();
   const { profile, medical, consents } = state;
   const [adding, setAdding] = useState<(typeof MEDICAL_SECTIONS)[number] | null>(null);
@@ -99,7 +101,9 @@ export default function Profile() {
     <Screen>
       <PageHeader
         title="Profile"
-        subtitle={sample ? "You're viewing the demo account. Its health data is made up." : undefined}
+        subtitle={
+          sample ? "You're viewing the demo account. Its health data is made up." : undefined
+        }
       />
 
       <Card style={{ gap: 14 }}>
@@ -315,7 +319,7 @@ function AddMedicalItem({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   avatar: {
     width: 60,
     height: 60,
@@ -337,4 +341,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-});
+}));
