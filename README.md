@@ -52,6 +52,12 @@ EXPO_PUBLIC_API_URL=http://192.168.0.10:5000 npm start
 
 In PowerShell, run `$env:EXPO_PUBLIC_API_URL="http://192.168.0.10:5000"` first, then `npm start`.
 
+## Services and prices
+
+The Products tab lists the services from the TakeHealth website. They live in `src/data/products.ts`,
+so a price change on the website must be made there too, followed by a new build. Requests for a service
+arrive in **Admin > App inbox** as visit requests. The app takes no payments.
+
 ## Checks
 
 ```sh

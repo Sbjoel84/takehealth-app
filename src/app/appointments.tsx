@@ -3,11 +3,12 @@ import { Alert, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { CalendarCheck, FileText } from "@/components/icons";
 import { RescheduleSheet } from "@/components/booking";
-import { FacilityImage, openFacility } from "@/components/facility";
+import { FacilityImage, openFacility, openProduct } from "@/components/facility";
 import { Screen } from "@/components/layout";
 import { toast } from "@/components/toast";
 import { Button, Card, EmptyState, PageHeader, StatusPill, Txt } from "@/components/ui";
 import { getFacility } from "@/data/facilities";
+import { getProductByPlace } from "@/data/products";
 import type { Appointment } from "@/data/types";
 import { formatDayMonth } from "@/lib/format";
 import { isSample, splitAppointments, store, syncNow, useStore } from "@/lib/store";
@@ -70,6 +71,7 @@ function AppointmentCard({
   appointment: Appointment;
   onMove?: () => void;
 }) {
+  const product = getProductByPlace(a.facilityId);
   const confirmCancel = () =>
     Alert.alert("Cancel this appointment?", `${a.reason} at ${a.facilityName}`, [
       { text: "Keep it", style: "cancel" },
@@ -86,7 +88,7 @@ function AppointmentCard({
   return (
     <Card style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <FacilityImage facility={getFacility(a.facilityId)} size={60} />
+        <FacilityImage facility={product ?? getFacility(a.facilityId)} size={60} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt v="strong">{a.reason}</Txt>
           <Txt v="caption">{a.providerName ?? a.facilityName}</Txt>
@@ -102,15 +104,17 @@ function AppointmentCard({
       </View>
       {onMove ? (
         <View style={{ gap: 8 }}>
-          <Button
-            size="sm"
-            variant="secondary"
-            title="Prepare visit summary"
-            icon={FileText}
-            onPress={() =>
-              router.push({ pathname: "/summary", params: { facilityId: a.facilityId } })
-            }
-          />
+          {product ? null : (
+            <Button
+              size="sm"
+              variant="secondary"
+              title="Prepare visit summary"
+              icon={FileText}
+              onPress={() =>
+                router.push({ pathname: "/summary", params: { facilityId: a.facilityId } })
+              }
+            />
+          )}
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button
               size="sm"
@@ -133,8 +137,8 @@ function AppointmentCard({
         <Button
           size="sm"
           variant="outline"
-          title="View facility"
-          onPress={() => openFacility(a.facilityId)}
+          title={product ? "View service" : "View facility"}
+          onPress={() => (product ? openProduct(product.id) : openFacility(a.facilityId))}
         />
       )}
     </Card>

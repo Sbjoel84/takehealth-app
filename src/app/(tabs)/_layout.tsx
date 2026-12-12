@@ -3,6 +3,7 @@ import {
   HeartPulse,
   House,
   Search,
+  ShoppingBag,
   Stethoscope,
   UserRound,
   type LucideIcon,
@@ -16,6 +17,7 @@ export const unstable_settings = { anchor: "dashboard" };
 const TABS: { name: string; title: string; icon: LucideIcon }[] = [
   { name: "dashboard", title: "Home", icon: House },
   { name: "find-care", title: "Find care", icon: Search },
+  { name: "products", title: "Products", icon: ShoppingBag },
   { name: "assessment", title: "Assess", icon: Stethoscope },
   { name: "my-health", title: "My health", icon: HeartPulse },
   { name: "profile", title: "Profile", icon: UserRound },

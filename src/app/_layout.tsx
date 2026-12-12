@@ -72,6 +72,7 @@ export default function RootLayout() {
         <Stack.Protected guard={!!session} redirectTo={onboarded ? "sign-in" : "index"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="facilities/[id]" />
+          <Stack.Screen name="products/[id]" />
           <Stack.Screen name="appointments" />
           <Stack.Screen name="summary" />
           <Stack.Screen name="notifications" />

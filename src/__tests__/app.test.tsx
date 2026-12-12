@@ -74,6 +74,9 @@ describe("app", () => {
     ["/edit-profile", "Care preferences"],
     ["/facilities/fac-003", "Tests on site"],
     ["/facilities/nope", "Facility not found"],
+    ["/products", "Corporate / Enterprise Plan"],
+    ["/products/dental", "BASIC DENTAL PLAN"],
+    ["/products/nope", "Service not found"],
   ])("renders %s", async (url, text) => {
     await store.enterGuest();
     await boot(url);
@@ -126,6 +129,29 @@ describe("app", () => {
     expect(
       screen.getByRole("button", { name: "View details for Lagoonview Specialist Hospital" }),
     ).toBeTruthy();
+  });
+
+  it("finds a service and requests one of its treatments", async () => {
+    await store.enterGuest();
+    const before = store.getState().appointments.length;
+    await boot("/products");
+    await fireEvent.changeText(await screen.findByLabelText("Search services"), "hot stone");
+    expect(screen.queryByText("Gym Services")).toBeNull();
+    await press(/^Spa and Wellness/);
+    await press("Massage Therapy Services");
+    await press("Request Hot Stone Massage");
+    const days = (await screen.findAllByRole("radio")).filter((r) =>
+      /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) /.test(r.props.accessibilityLabel),
+    );
+    await fireEvent.press(days[2]!);
+    await press("Save request");
+    await waitFor(() => expect(store.getState().appointments).toHaveLength(before + 1));
+    expect(store.getState().appointments[0]).toMatchObject({
+      facilityId: "service-spa",
+      facilityName: "TakeHealth Spa and Wellness",
+      reason: "Hot Stone Massage (₦40,000)",
+    });
+    expect(await screen.findByText("Hot Stone Massage (₦40,000)")).toBeTruthy();
   });
 
   it("requires a day before saving an appointment request", async () => {

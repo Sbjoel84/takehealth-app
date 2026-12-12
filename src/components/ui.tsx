@@ -241,7 +241,16 @@ export function Card({
   );
 }
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+/** Set `real` on pages whose content is genuine even when the rest of the app shows samples. */
+export function PageHeader({
+  title,
+  subtitle,
+  real = false,
+}: {
+  title: string;
+  subtitle?: string;
+  real?: boolean;
+}) {
   const styles = useStyles();
   const sample = isSample(useStore());
   return (
@@ -250,7 +259,7 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
         <Txt v="title" style={{ flex: 1 }}>
           {title}
         </Txt>
-        {sample ? <DemoTag /> : null}
+        {sample && !real ? <DemoTag /> : null}
       </View>
       {subtitle ? <Txt v="muted">{subtitle}</Txt> : null}
     </View>

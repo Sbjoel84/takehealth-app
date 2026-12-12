@@ -77,12 +77,25 @@ function DayAndTime({
   );
 }
 
-/** Mount only while open, so the form starts fresh each time. */
-export function BookingSheet({ facility, onClose }: { facility: Facility; onClose: () => void }) {
+/**
+ * Asks for a visit to a facility or, with `service`, for one of TakeHealth's own services.
+ * Mount only while open, so the form starts fresh each time.
+ */
+export function BookingSheet({
+  facility,
+  service,
+  onClose,
+}: {
+  facility: Pick<Facility, "id" | "name"> & Partial<Pick<Facility, "referralRequired">>;
+  service?: { name: string; price: string };
+  onClose: () => void;
+}) {
   const state = useStore();
   const { assessment } = state;
   const sample = isSample(state);
-  const [reason, setReason] = useState(assessment?.need.concern ?? "");
+  const [reason, setReason] = useState(
+    service ? `${service.name} (${service.price})` : (assessment?.need.concern ?? ""),
+  );
   const [date, setDate] = useState("");
   const [time, setTime] = useState(SLOTS[0]!);
   const [note, setNote] = useState("");
@@ -111,29 +124,43 @@ export function BookingSheet({ facility, onClose }: { facility: Facility; onClos
   };
 
   return (
-    <Sheet open title="Request appointment" onClose={onClose}>
+    <Sheet open title={service ? "Request this service" : "Request appointment"} onClose={onClose}>
       <Notice>
         {sample
           ? `Sample mode: this request stays on your phone and is not sent to ${facility.name}.`
-          : "TakeHealth's team will review this and confirm who you'll see and when. The facilities listed are samples for now, so your visit may be with a different provider."}
+          : service
+            ? "TakeHealth's team will contact you to confirm the time, the final price and how to pay. Nothing is charged in the app."
+            : "TakeHealth's team will review this and confirm who you'll see and when. The facilities listed are samples for now, so your visit may be with a different provider."}
       </Notice>
       {facility.referralRequired ? (
         <Notice tone="warning">This facility asks for a referral letter.</Notice>
       ) : null}
-      <Field
-        label="Reason for visit"
-        value={reason}
-        onChangeText={setReason}
-        placeholder="e.g. blood pressure review"
-        error={submitted && !reason.trim() ? "Add a reason for your visit" : null}
-      />
+      {service ? (
+        <View style={{ gap: 2 }}>
+          <Txt v="strong">{service.name}</Txt>
+          <Txt v="muted">{facility.name}</Txt>
+          <Txt v="strong">{service.price}</Txt>
+        </View>
+      ) : (
+        <Field
+          label="Reason for visit"
+          value={reason}
+          onChangeText={setReason}
+          placeholder="e.g. blood pressure review"
+          error={submitted && !reason.trim() ? "Add a reason for your visit" : null}
+        />
+      )}
       <DayAndTime date={date} time={time} onDate={setDate} onTime={setTime} />
       {submitted && !date ? <Notice tone="error">Choose a preferred day.</Notice> : null}
       <Field
-        label="Note for the facility (optional)"
+        label={service ? "Note (optional)" : "Note for the facility (optional)"}
         value={note}
         onChangeText={setNote}
-        placeholder="e.g. bringing previous lab results"
+        placeholder={
+          service
+            ? "e.g. your goals, or a better time to call"
+            : "e.g. bringing previous lab results"
+        }
       />
       <Button title={sample ? "Save request" : "Send request"} onPress={submit} />
     </Sheet>

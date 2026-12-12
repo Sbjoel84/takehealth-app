@@ -10,10 +10,19 @@ import { createStyles, fonts, radius, useColors } from "@/theme";
 export const openFacility = (id: string) =>
   router.push({ pathname: "/facilities/[id]", params: { id } });
 
+export const openProduct = (id: string) =>
+  router.push({ pathname: "/products/[id]", params: { id } });
+
 export const distanceLabel = (f: Facility) =>
   f.distanceKm != null ? `${f.distanceKm} km` : "Distance unknown";
 
-export function FacilityImage({ facility, size }: { facility?: Facility; size: number }) {
+export function FacilityImage({
+  facility,
+  size,
+}: {
+  facility?: Pick<Facility, "image">;
+  size: number;
+}) {
   const colors = useColors();
   return (
     <Image
