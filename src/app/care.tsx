@@ -129,7 +129,11 @@ function Bookings() {
                   <Txt v="caption">
                     {naira(b.priceKobo)},{" "}
                     {b.paymentMethod === "PLATFORM" ? "through TakeHealth" : "at the facility"}
-                    {b.paymentStatus ? `: ${statusText(b.paymentStatus).toLowerCase()}` : ""}
+                    {b.checkingPayment
+                      ? ": checking your payment"
+                      : b.paymentStatus
+                        ? `: ${statusText(b.paymentStatus).toLowerCase()}`
+                        : ""}
                   </Txt>
                   {b.cancelReason ? <Txt v="caption">{b.cancelReason}</Txt> : null}
                 </View>
@@ -139,7 +143,7 @@ function Bookings() {
                     {b.paymentMethod === "PLATFORM" && b.paymentStatus === "UNPAID" ? (
                       <Button
                         size="sm"
-                        title={`Pay ${naira(b.priceKobo)}`}
+                        title={b.checkingPayment ? "See payment" : `Pay ${naira(b.priceKobo)}`}
                         loading={busy}
                         onPress={() =>
                           void run(async () => {

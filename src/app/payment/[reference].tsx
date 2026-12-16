@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Linking, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { BankTransfer } from "@/components/bank-transfer";
 import { CircleCheck, Info, TriangleAlert } from "@/components/icons";
 import { Row, Screen } from "@/components/layout";
 import { toast } from "@/components/toast";
@@ -23,8 +24,8 @@ const HOW = {
 };
 
 /**
- * One payment. The server asks the payment provider whether it was paid, here
- * and again each time the app comes back from the browser.
+ * One payment: how to make it, then its receipt. Only the server says whether it was paid,
+ * so this asks again each time the app comes back to the front.
  */
 export default function PaymentScreen() {
   const colors = useColors();
@@ -56,6 +57,7 @@ export default function PaymentScreen() {
   }, [check]);
 
   const pending = payment?.status === "PENDING";
+  const transfer = payment?.transfer;
   return (
     <Screen back="Payment">
       {problem ? (
@@ -74,32 +76,37 @@ export default function PaymentScreen() {
         )
       ) : (
         <>
-          <View style={{ alignItems: "center" }}>
-            {payment.receiptNumber ? (
-              <CircleCheck size={44} color={colors.primary} />
-            ) : pending ? (
-              <Info size={44} color={colors.amber} />
-            ) : (
-              <TriangleAlert size={44} color={colors.destructive} />
-            )}
-          </View>
-          <PageHeader
-            real
-            title={
-              payment.receiptNumber
-                ? "Payment confirmed"
-                : pending
-                  ? "Not confirmed yet"
-                  : "This payment didn't go through"
-            }
-            subtitle={
-              payment.receiptNumber
-                ? undefined
-                : pending
-                  ? "Finish paying in your browser, then come back here. If you've already paid, some banks take a few minutes, so please don't pay twice."
-                  : "Nothing was confirmed. If money left your account, contact TakeHealth with the reference below."
-            }
-          />
+          {transfer ? <BankTransfer payment={payment} onSent={setPayment} /> : null}
+          {transfer ? null : (
+            <>
+              <View style={{ alignItems: "center" }}>
+                {payment.receiptNumber ? (
+                  <CircleCheck size={44} color={colors.primary} />
+                ) : pending ? (
+                  <Info size={44} color={colors.amber} />
+                ) : (
+                  <TriangleAlert size={44} color={colors.destructive} />
+                )}
+              </View>
+              <PageHeader
+                real
+                title={
+                  payment.receiptNumber
+                    ? "Payment confirmed"
+                    : pending
+                      ? "Not confirmed yet"
+                      : "This payment didn't go through"
+                }
+                subtitle={
+                  payment.receiptNumber
+                    ? undefined
+                    : pending
+                      ? "Finish paying in your browser, then come back here. If you've already paid, some banks take a few minutes, so please don't pay twice."
+                      : "Nothing was confirmed. If money left your account, contact TakeHealth with the reference below."
+                }
+              />
+            </>
+          )}
           <Card
             title={payment.receiptNumber ? "Receipt" : "Details"}
             action={<Pill label={statusText(payment.status)} tone={statusTone(payment.status)} />}
@@ -111,13 +118,16 @@ export default function PaymentScreen() {
               <Row label="Refunded" value={naira(payment.refundedKobo)} />
             ) : null}
             <Row label="Date" value={whenText(payment.paidAt ?? payment.createdAt)} />
-            <Row label="How" value={HOW[payment.method]} />
+            <Row
+              label="How"
+              value={payment.byTransfer ? "Bank transfer to TakeHealth" : HOW[payment.method]}
+            />
             {payment.receiptNumber ? (
               <Row label="Receipt number" value={payment.receiptNumber} />
             ) : null}
             <Row label="Reference" value={payment.reference} />
           </Card>
-          {pending ? (
+          {pending && (!transfer || transfer.proofSentAt) ? (
             <>
               {payment.checkoutUrl ? (
                 <Button
@@ -130,7 +140,7 @@ export default function PaymentScreen() {
                 />
               ) : null}
               <Button
-                title="I've paid, check again"
+                title={transfer ? "Check again" : "I've paid, check again"}
                 variant="outline"
                 loading={checking}
                 onPress={() => void check()}

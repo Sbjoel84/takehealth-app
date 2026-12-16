@@ -58,6 +58,8 @@ export interface Booking {
   cancelReason: string | null;
   paymentMethod: "DIRECT" | "PLATFORM" | null;
   paymentStatus: string | null;
+  /** A receipt has been sent and TakeHealth is checking it. */
+  checkingPayment?: boolean;
   priceKobo: number | null;
   facility: { id: string; name: string } | null;
   facilityService: { id: string; name: string } | null;
@@ -71,6 +73,15 @@ export interface Payment {
   refundedKobo: number;
   status: string;
   checkoutUrl: string | null;
+  byTransfer?: boolean;
+  /** Where to send the money, until a bank transfer is confirmed. */
+  transfer?: {
+    bankName: string;
+    accountName: string;
+    accountNumber: string;
+    proofSentAt: string | null;
+    declinedBecause: string | null;
+  } | null;
   receiptNumber: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -197,8 +208,12 @@ export function useAction() {
   return { busy, run };
 }
 
-/** Opens the payment page in the browser. False when there is nothing to pay. */
+/** Shows the bank details, or opens the payment page in the browser. False when there is nothing to pay. */
 export async function openCheckout(payment: Payment | null): Promise<boolean> {
+  if (payment?.transfer) {
+    router.push({ pathname: "/payment/[reference]", params: { reference: payment.reference } });
+    return true;
+  }
   if (payment?.status !== "PENDING" || !payment.checkoutUrl) return false;
   router.push({ pathname: "/payment/[reference]", params: { reference: payment.reference } });
   await Linking.openURL(payment.checkoutUrl).catch(() => toast("Couldn't open the payment page"));

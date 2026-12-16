@@ -141,6 +141,7 @@ const TITLES: Record<string, string> = {
   BOOKING_RECEIVED: "New booking",
   PAYMENT_RECEIVED: "Payment received",
   PAYMENT_REFUNDED: "Payment refunded",
+  PAYMENT_PROBLEM: "Check your payment",
   SUBSCRIPTION_REMINDER: "Your plan ends soon",
   SUBSCRIPTION_UPDATED: "Your plan",
   INSURANCE_UPDATED: "Insurance",

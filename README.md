@@ -75,8 +75,9 @@ a free time, pay, buy a plan and add insurance under **Profile > Verified facili
 nothing on the phone: the server holds the same records the website shows, and the website's
 `plans/facility-ecosystem.md` describes them. They need a server that has the facility update.
 
-Paying opens the payment provider in the browser. The app shows a payment as made only after the server has
-confirmed it with the provider. "Register your facility" opens the website at the server's `FRONTEND_URL`.
+Payment is by bank transfer: the app shows TakeHealth's account, the person sends their receipt, and the
+payment counts once an administrator confirms the money under **Admin > Payments and plans**. If the server
+is given a Paystack key, paying opens Paystack in the browser instead. "Register your facility" opens the website at the server's `FRONTEND_URL`.
 
 The map needs the internet: it loads Leaflet from unpkg.com and tiles from OpenStreetMap. "Near me" sends
 the server a position rounded to about 100 metres, which isn't stored.

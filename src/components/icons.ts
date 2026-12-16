@@ -24,6 +24,7 @@ export { default as HeartPulse } from "lucide-react-native/icons/heart-pulse";
 export { default as House } from "lucide-react-native/icons/house";
 export { default as Info } from "lucide-react-native/icons/info";
 export { default as LogOut } from "lucide-react-native/icons/log-out";
+export { default as Copy } from "lucide-react-native/icons/copy";
 export { default as LocateFixed } from "lucide-react-native/icons/locate-fixed";
 export { default as Mail } from "lucide-react-native/icons/mail";
 export { default as MapPin } from "lucide-react-native/icons/map-pin";

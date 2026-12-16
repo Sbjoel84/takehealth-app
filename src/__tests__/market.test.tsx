@@ -1,4 +1,5 @@
 import { Alert, Linking } from "react-native";
+import { setStringAsync } from "expo-clipboard";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { naira, whenText, type Payment } from "@/lib/market";
@@ -178,6 +179,48 @@ describe("booking and paying", () => {
     await press("I've paid, check again");
     expect(await screen.findByText("Payment confirmed")).toBeTruthy();
     expect(screen.getByText("RCT-1")).toBeTruthy();
+  });
+
+  it("shows the account for a bank transfer and sends the receipt", async () => {
+    const transfer = {
+      bankName: "Test Bank",
+      accountName: "TakeHealth Test",
+      accountNumber: "0123456789",
+      proofSentAt: null as string | null,
+      declinedBecause: null,
+    };
+    const unpaid = { ...payment, checkoutUrl: null, byTransfer: true, transfer };
+    server.routes["POST /api/client/bookings"] = { id: "b1" };
+    server.routes["POST /api/client/bookings/b1/pay"] = unpaid;
+    server.routes["POST /api/client/payments/TH-1/verify"] = unpaid;
+    server.routes["POST /api/client/payments/TH-1/receipt"] = {
+      ...unpaid,
+      transfer: { ...transfer, proofSentAt: "2026-01-05T09:10:00.000Z" },
+    };
+    await signUp();
+    await boot("/directory/f1");
+    await press("Book a visit");
+    await fireEvent.press(await screen.findByRole("radio", { name: "9:00 AM" }));
+    await press("Book and pay ₦15,000");
+
+    expect(await screen.findByText("Pay by bank transfer")).toBeTruthy();
+    expect(screen.getByText("0123456789")).toBeTruthy();
+    expect(screen.getByText("Test Bank")).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
+    await press("Copy account number");
+    expect(setStringAsync).toHaveBeenCalledWith("0123456789");
+    await press("Copy amount");
+    expect(setStringAsync).toHaveBeenLastCalledWith("15000");
+
+    await press("I've paid, send my receipt");
+    expect(await screen.findByText("We're checking your payment")).toBeTruthy();
+    expect(callsTo("/api/client/payments/TH-1/receipt")[0]!.body).toEqual({
+      fileName: "file.pdf",
+      mimeType: "application/pdf",
+      data: "JVBERg==",
+    });
+    expect(screen.queryByText("Payment confirmed")).toBeNull();
+    expect(screen.queryByText("0123456789")).toBeNull();
   });
 
   it("shows why a booking was refused and checks the times again", async () => {

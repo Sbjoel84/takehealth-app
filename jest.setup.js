@@ -21,6 +21,7 @@ jest.mock("expo-location", () => ({
     coords: { latitude: 6.45678, longitude: 3.39456 },
   })),
 }));
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock("react-native-webview", () => ({ WebView: "WebView" }));
 jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));
 jest.mock("expo-document-picker", () => ({
