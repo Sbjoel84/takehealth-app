@@ -16,7 +16,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowRight, ClipboardList, HeartPulse, MapPin } from "@/components/icons";
 import { Logo } from "@/components/brand";
-import { Button, IconTile, Txt } from "@/components/ui";
+import { Button, IconTile, LinkText, Txt } from "@/components/ui";
 import { store, useStore } from "@/lib/store";
 import { createStyles, radius, useColors } from "@/theme";
 
@@ -123,6 +123,9 @@ function Onboarding() {
             style={{ flex: 1 }}
             onPress={() => (last ? finish() : list.current?.scrollToIndex({ index: index + 1 }))}
           />
+        </View>
+        <View style={{ alignItems: "center", marginTop: 14 }}>
+          <LinkText title="Find a verified facility" onPress={() => router.push("/directory")} />
         </View>
         <Txt v="caption" style={{ textAlign: "center", marginTop: 14 }}>
           Test version · the facilities listed are samples

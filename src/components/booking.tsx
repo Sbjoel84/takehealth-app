@@ -12,6 +12,57 @@ import { createStyles, fonts, radius, useColors } from "@/theme";
 const DAYS_AHEAD = 30;
 const SLOTS = ["9:00 AM", "10:30 AM", "12:00 PM", "2:00 PM", "3:30 PM", "5:00 PM"];
 
+export function DayPicker({
+  label,
+  date,
+  onDate,
+}: {
+  label: string;
+  date: string;
+  onDate: (d: string) => void;
+}) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt v="label">{label}</Txt>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        accessibilityRole="radiogroup"
+        contentContainerStyle={{ gap: 8 }}
+      >
+        {upcomingDays(DAYS_AHEAD).map((d) => {
+          const active = d.key === date;
+          const color = active ? { color: colors.onPrimary } : null;
+          return (
+            <Pressable
+              key={d.key}
+              accessibilityRole="radio"
+              accessibilityLabel={`${d.weekday} ${d.day} ${d.month}`}
+              accessibilityState={{ checked: active }}
+              onPress={() => onDate(d.key)}
+              style={[
+                styles.day,
+                active && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
+            >
+              <Txt v="caption" style={color}>
+                {d.weekday}
+              </Txt>
+              <Txt style={[{ fontFamily: fonts.display, fontSize: 18 }, color]}>{d.day}</Txt>
+              <Txt v="caption" style={color}>
+                {d.month}
+              </Txt>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 function DayAndTime({
   date,
   time,
@@ -23,48 +74,11 @@ function DayAndTime({
   onDate: (d: string) => void;
   onTime: (t: string) => void;
 }) {
-  const colors = useColors();
-  const styles = useStyles();
   // Keep an existing time that isn't one of the standard slots.
   const slots = SLOTS.includes(time) ? SLOTS : [time, ...SLOTS];
   return (
     <>
-      <View style={{ gap: 8 }}>
-        <Txt v="label">Preferred day</Txt>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          accessibilityRole="radiogroup"
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {upcomingDays(DAYS_AHEAD).map((d) => {
-            const active = d.key === date;
-            const color = active ? { color: colors.onPrimary } : null;
-            return (
-              <Pressable
-                key={d.key}
-                accessibilityRole="radio"
-                accessibilityLabel={`${d.weekday} ${d.day} ${d.month}`}
-                accessibilityState={{ checked: active }}
-                onPress={() => onDate(d.key)}
-                style={[
-                  styles.day,
-                  active && { backgroundColor: colors.primary, borderColor: colors.primary },
-                ]}
-              >
-                <Txt v="caption" style={color}>
-                  {d.weekday}
-                </Txt>
-                <Txt style={[{ fontFamily: fonts.display, fontSize: 18 }, color]}>{d.day}</Txt>
-                <Txt v="caption" style={color}>
-                  {d.month}
-                </Txt>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <DayPicker label="Preferred day" date={date} onDate={onDate} />
       <View style={{ gap: 8 }}>
         <Txt v="label">Preferred time</Txt>
         <ChipSelect

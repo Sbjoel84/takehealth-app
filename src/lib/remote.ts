@@ -78,6 +78,15 @@ const TITLES: Record<string, string> = {
   APPOINTMENT_CANCELLED: "Visit cancelled",
   APPOINTMENT_COMPLETED: "Visit completed",
   APPOINTMENT_DECLINED: "Visit not arranged",
+  BOOKING_RECEIVED: "New booking",
+  PAYMENT_RECEIVED: "Payment received",
+  PAYMENT_REFUNDED: "Payment refunded",
+  SUBSCRIPTION_REMINDER: "Your plan ends soon",
+  SUBSCRIPTION_UPDATED: "Your plan",
+  INSURANCE_UPDATED: "Insurance",
+  ORDER_UPDATED: "Your order",
+  APPLICATION_UPDATED: "Facility application",
+  LICENCE_REMINDER: "Licence expiring",
   SUBMISSION_REVIEWED: "Message from TakeHealth",
 };
 

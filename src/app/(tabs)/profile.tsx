@@ -245,6 +245,18 @@ export default function Profile() {
         <LinkText title="Appointments" onPress={() => router.push("/appointments")} />
       </Card>
 
+      <Card title="Verified facilities" style={{ gap: 14 }}>
+        <LinkText title="Find a facility" onPress={() => router.push("/directory")} />
+        {sample ? null : (
+          <>
+            <LinkText title="Facility bookings" onPress={() => router.push("/care")} />
+            <LinkText title="Payments" onPress={() => router.push("/care?tab=payments")} />
+            <LinkText title="My plan" onPress={() => router.push("/care?tab=plan")} />
+            <LinkText title="Insurance" onPress={() => router.push("/care?tab=insurance")} />
+          </>
+        )}
+      </Card>
+
       <View style={{ gap: 10 }}>
         <Button
           title="Sign out"

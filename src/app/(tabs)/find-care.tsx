@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Switch, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { Search, SlidersHorizontal } from "@/components/icons";
+import { router, useLocalSearchParams } from "expo-router";
+import { BadgeCheck, Search, SlidersHorizontal } from "@/components/icons";
 import { MatchCard } from "@/components/facility";
 import { Screen, Sheet } from "@/components/layout";
 import {
@@ -89,6 +89,13 @@ export default function FindCare() {
       <PageHeader
         title="Find care"
         subtitle="Search by concern, service, test or equipment. Clinical fit comes first."
+      />
+
+      <Button
+        title="Verified facilities and booking"
+        icon={BadgeCheck}
+        variant="secondary"
+        onPress={() => router.push("/directory")}
       />
 
       <View style={{ gap: 10 }}>

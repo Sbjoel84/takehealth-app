@@ -56,7 +56,20 @@ In PowerShell, run `$env:EXPO_PUBLIC_API_URL="http://192.168.0.10:5000"` first, 
 
 The Products tab lists the services from the TakeHealth website. They live in `src/data/products.ts`,
 so a price change on the website must be made there too, followed by a new build. Requests for a service
-arrive in **Admin > App inbox** as visit requests. The app takes no payments.
+arrive in **Admin > App inbox** as visit requests. Nothing on that tab is paid for in the app.
+
+## Verified facilities
+
+`/directory` lists the facilities TakeHealth has approved, and needs no account. Signed-in people can book
+a free time, pay, buy a plan and add insurance under **Profile > Verified facilities**. These screens keep
+nothing on the phone: the server holds the same records the website shows, and the website's
+`plans/facility-ecosystem.md` describes them. They need a server that has the facility update.
+
+Paying opens the payment provider in the browser. The app shows a payment as made only after the server has
+confirmed it with the provider. "Register your facility" opens the website at the server's `FRONTEND_URL`.
+
+The map needs the internet: it loads Leaflet from unpkg.com and tiles from OpenStreetMap. "Near me" sends
+the server a position rounded to about 100 metres, which isn't stored.
 
 ## Checks
 
@@ -82,8 +95,11 @@ native resolver needs it.
 
 ## Before a real release
 
-- **Facilities:** the list in the app is fictional. The team picks the real provider when confirming a
-  visit.
+- **Facilities:** the matches on the Find care tab are fictional. The team picks the real provider when
+  confirming a visit. Only the "Verified facilities" screens show real ones.
+- **Plans sold in the app:** check Apple's and Google's in-app payment rules before a store release.
+- **Map tiles:** OpenStreetMap's public tiles are for light use. Choose a paid tile service if many people
+  use the map.
 - **Health data on the phone:** it is in the app's private storage but isn't encrypted by the app.
   Sign-in tokens are kept in the phone's secure storage.
 - **Emergency rules:** the safety questions and the 112 number need clinical review.

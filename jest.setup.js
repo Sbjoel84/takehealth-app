@@ -14,4 +14,12 @@ jest.mock("expo-secure-store", () => {
     deleteItemAsync: async (key) => void values.delete(key),
   };
 });
+jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getCurrentPositionAsync: jest.fn(async () => ({
+    coords: { latitude: 6.45678, longitude: 3.39456 },
+  })),
+}));
+jest.mock("react-native-webview", () => ({ WebView: "WebView" }));
 jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));

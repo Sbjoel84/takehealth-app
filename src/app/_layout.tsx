@@ -63,6 +63,9 @@ export default function RootLayout() {
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
         <Stack.Screen name="index" />
+        {/* Finding a facility needs no account. */}
+        <Stack.Screen name="directory/index" />
+        <Stack.Screen name="directory/[id]" />
         {/* `redirectTo` moves people straight to the right screen when they sign in or out. */}
         <Stack.Protected guard={!session} redirectTo="(tabs)">
           <Stack.Screen name="sign-in" />
@@ -74,6 +77,8 @@ export default function RootLayout() {
           <Stack.Screen name="facilities/[id]" />
           <Stack.Screen name="products/[id]" />
           <Stack.Screen name="appointments" />
+          <Stack.Screen name="care" />
+          <Stack.Screen name="payment/[reference]" />
           <Stack.Screen name="summary" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="edit-profile" />

@@ -36,6 +36,13 @@ export default function Appointments() {
             : "A visit is only final once TakeHealth confirms it."
         }
       />
+      {isSample(state) ? null : (
+        <Button
+          title="Bookings with verified facilities"
+          variant="secondary"
+          onPress={() => router.push("/care")}
+        />
+      )}
       {appointments.length === 0 ? (
         <EmptyState
           icon={CalendarCheck}

@@ -79,6 +79,12 @@ export default function SignIn() {
       </View>
       <Button title="Continue as guest" variant="outline" onPress={() => void store.enterGuest()} />
 
+      <Button
+        title="Find a verified facility"
+        variant="ghost"
+        onPress={() => router.push("/directory")}
+      />
+
       <AuthPrompt
         text="New here?"
         link="Create an account"

@@ -109,14 +109,17 @@ export interface RemoteState {
 
 /* ---------------- requests ---------------- */
 
-async function request<T>(path: string, init: { body?: unknown; auth?: string | null } = {}) {
+export async function request<T>(
+  path: string,
+  init: { method?: "PUT" | "DELETE"; body?: unknown; auth?: string | null } = {},
+) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   let response: Response;
   let body: { message?: string; code?: string } | null;
   try {
     response = await fetch(`${API_URL}${path}`, {
-      method: init.body === undefined ? "GET" : "POST",
+      method: init.method ?? (init.body === undefined ? "GET" : "POST"),
       headers: {
         Accept: "application/json",
         // The server only signs in callers it recognises, and an app sends no origin by itself.
@@ -137,7 +140,8 @@ async function request<T>(path: string, init: { body?: unknown; auth?: string | 
   }
   if (!response.ok) {
     throw new ApiError(
-      response.status === 404
+      // An older server without this feature, not a missing record.
+      response.status === 404 && (!body?.message || body.message === "Route not found")
         ? "TakeHealth's server isn't ready for the app yet. Please try again later."
         : response.status === 429
           ? "Too many attempts. Wait a minute, then try again."
