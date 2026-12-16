@@ -105,6 +105,34 @@ export interface RemoteState {
   registration: { status: RegistrationStatus; phone: string } | null;
   submissions: RemoteSubmission[];
   activity: { id: string; type: string; message: string; createdAt: string }[];
+  // An older server leaves out everything below.
+  /** What the website holds about this person, once their registration is approved. */
+  record?: {
+    profile: Pick<
+      Profile,
+      | "phone"
+      | "dateOfBirth"
+      | "gender"
+      | "area"
+      | "emergencyContactName"
+      | "emergencyContactPhone"
+    >;
+    appointmentTimes: string;
+    allergies: string[];
+    history: string[];
+  } | null;
+  /** Visits the team arranged on the website. */
+  visits?: {
+    id: string;
+    status: Appointment["status"];
+    scheduledAt: string;
+    providerName: string;
+    serviceId: string | null;
+    serviceTitle: string | null;
+    cancelReason: string | null;
+    createdAt: string;
+  }[];
+  unreadMessages?: number;
 }
 
 /* ---------------- requests ---------------- */

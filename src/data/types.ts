@@ -126,6 +126,8 @@ export interface Appointment {
   providerName?: string;
   /** Why a request was declined. */
   message?: string;
+  /** Arranged by TakeHealth's team on the website, so only they can change it. */
+  byTeam?: boolean;
 }
 
 export interface ConsentRecord {
@@ -204,5 +206,5 @@ export interface NotificationItem {
   body: string;
   time: string;
   read: boolean;
-  kind: "appointment" | "sync" | "record" | "system";
+  kind: "appointment" | "sync" | "record" | "system" | "document" | "order";
 }

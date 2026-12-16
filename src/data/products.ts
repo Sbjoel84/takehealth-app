@@ -1,9 +1,12 @@
+import { useSyncExternalStore } from "react";
 import type { ImageSource } from "expo-image";
 
 /**
  * TakeHealth's services, plans and prices, as published on the website
  * (src/pages/Services.tsx and src/data/serviceDetails.ts there).
- * When a price changes on the website, change it here too.
+ * Plans and prices here are only the starting copy: src/lib/catalog.ts replaces them with the
+ * server's. The single services (`priceList`) and `info` are not on the server, so when one of
+ * those changes on the website, change it here too.
  */
 
 export interface ProductPlan {
@@ -13,6 +16,34 @@ export interface ProductPlan {
   period?: string;
   description: string;
   features: string[];
+  /** Set when the plan came from the server, which means it can be bought. */
+  live?: { planId: string; options: PlanOption[] };
+}
+
+/** A size of a plan, with its own price. */
+interface PlanOption {
+  name: string;
+  includes: string;
+  priceText: string;
+}
+
+/** A service as GET /api/services describes it. */
+export interface LiveService {
+  id: string;
+  title: string;
+  tagline: string;
+  description: string;
+  image: string;
+  highlights: string[];
+  plans: {
+    planId: string;
+    name: string;
+    description: string;
+    priceText: string;
+    billingText: string;
+    features: string[];
+    options: PlanOption[];
+  }[];
 }
 
 export interface ProductItem {
@@ -1603,6 +1634,48 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
+let products = PRODUCTS;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+export const useProducts = () => useSyncExternalStore(subscribe, () => products);
+
+/** Replaces titles, plans and prices with the server's. False when the answer makes no sense. */
+export function applyCatalog(live: LiveService[]): boolean {
+  if (!Array.isArray(live) || !live.length || !live.every((s) => s.plans?.length)) return false;
+  products = live.map((s): Product => {
+    const builtIn = PRODUCTS.find((p) => p.id === s.id);
+    return {
+      priceList: [],
+      info: [],
+      ...builtIn,
+      id: s.id,
+      title: s.title,
+      tagline: s.tagline,
+      description: s.description,
+      highlights: s.highlights,
+      image: builtIn?.image ?? { uri: s.image },
+      plans: s.plans.map((p) => ({
+        id: `${s.id}-${p.planId}`,
+        name: p.name,
+        price: p.priceText,
+        ...(p.billingText ? { period: `/ ${p.billingText}` } : {}),
+        description: p.description,
+        features: p.options.length
+          ? p.options.map((o) => `${o.name}: ${o.includes} - ${o.priceText}`)
+          : p.features,
+        live: { planId: p.planId, options: p.options },
+      })),
+    };
+  });
+  listeners.forEach((l) => l());
+  return true;
+}
+
 /** Requests for a service are kept with visit requests, under this kind of place id. */
 const PLACE = "service-";
 export const productPlace = (p: Product) => ({ id: PLACE + p.id, name: `TakeHealth ${p.title}` });
@@ -1621,7 +1694,7 @@ export function startingPrice(p: Product): string {
 /** Matches the service itself or anything it offers. */
 export function searchProducts(query: string): Product[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return PRODUCTS.filter((p) => {
+  return products.filter((p) => {
     const text = [
       p.title,
       p.tagline,
@@ -1635,4 +1708,4 @@ export function searchProducts(query: string): Product[] {
   });
 }
 
-export const getProduct = (id: string) => PRODUCTS.find((p) => p.id === id);
+export const getProduct = (id: string) => products.find((p) => p.id === id);

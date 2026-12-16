@@ -3,15 +3,27 @@ import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { BookingSheet } from "@/components/booking";
+import { BuyPlanSheet } from "@/components/buy-plan";
 import { ChevronDown, CircleCheck, Search } from "@/components/icons";
 import { Screen } from "@/components/layout";
 import { Button, Card, EmptyState, Notice, Pill, Txt, Wrap } from "@/components/ui";
-import { getProduct, priceText, productPlace, type ProductItem } from "@/data/products";
+import {
+  getProduct,
+  priceText,
+  productPlace,
+  type ProductItem,
+  type ProductPlan,
+} from "@/data/products";
+import { useLiveProducts } from "@/lib/catalog";
+import { isSample, useStore } from "@/lib/store";
 import { createStyles, fonts, radius, useColors } from "@/theme";
 
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  useLiveProducts();
   const product = getProduct(id);
+  const guest = isSample(useStore());
+  const [buying, setBuying] = useState<ProductPlan | null>(null);
   const styles = useStyles();
   const [wanted, setWanted] = useState<{ name: string; price: string } | null>(null);
 
@@ -57,8 +69,16 @@ export default function ProductDetail() {
             <Txt v="muted">{plan.description}</Txt>
           </View>
           <Bullets items={plan.features} />
+          {plan.live && !guest ? (
+            <Button
+              title="Buy this plan"
+              accessibilityLabel={`Buy ${plan.name}`}
+              onPress={() => setBuying(plan)}
+            />
+          ) : null}
           <Button
-            title="Request this plan"
+            title={plan.live && !guest ? "Ask about it first" : "Request this plan"}
+            variant={plan.live && !guest ? "outline" : "primary"}
             accessibilityLabel={`Request ${plan.name}`}
             onPress={() => ask(plan)}
           />
@@ -91,9 +111,14 @@ export default function ProductDetail() {
       ) : null}
 
       <Txt v="caption">
-        You don't pay in the app. TakeHealth's team confirms the price when they contact you.
+        {guest
+          ? "Nothing is paid for as a guest. Create an account to buy a plan."
+          : "Plans are paid by bank transfer. For anything else, TakeHealth's team confirms the price when they contact you."}
       </Txt>
 
+      {buying ? (
+        <BuyPlanSheet product={product} plan={buying} onClose={() => setBuying(null)} />
+      ) : null}
       {wanted ? (
         <BookingSheet
           facility={productPlace(product)}

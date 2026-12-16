@@ -109,7 +109,19 @@ function AppointmentCard({
           </View>
         </View>
       </View>
-      {onMove ? (
+      {a.byTeam ? (
+        onMove ? (
+          <View style={{ gap: 8 }}>
+            <Txt v="caption">TakeHealth arranged this visit. To change it, send us a message.</Txt>
+            <Button
+              size="sm"
+              variant="outline"
+              title="Message TakeHealth"
+              onPress={() => router.push("/messages")}
+            />
+          </View>
+        ) : null
+      ) : onMove ? (
         <View style={{ gap: 8 }}>
           {product ? null : (
             <Button

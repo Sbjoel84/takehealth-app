@@ -60,6 +60,13 @@ export default function Dashboard() {
           after you're approved.
         </Notice>
       ) : null}
+      {session?.mode === "account" && state.unreadMessages ? (
+        <Notice action={<LinkText title="Read" onPress={() => router.push("/messages")} />}>
+          {state.unreadMessages === 1
+            ? "You have a new message from TakeHealth."
+            : `You have ${state.unreadMessages} new messages from TakeHealth.`}
+        </Notice>
+      ) : null}
       {registration === "REJECTED" ? (
         <Notice tone="error">
           Your registration wasn't approved, so new information isn't being sent. Contact TakeHealth

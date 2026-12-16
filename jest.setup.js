@@ -23,3 +23,24 @@ jest.mock("expo-location", () => ({
 }));
 jest.mock("react-native-webview", () => ({ WebView: "WebView" }));
 jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));
+jest.mock("expo-document-picker", () => ({
+  getDocumentAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ name: "file.pdf", mimeType: "application/pdf", size: 4, uri: "file:///file.pdf" }],
+  })),
+}));
+jest.mock("expo-file-system", () => {
+  class Item {
+    constructor(...parts) {
+      this.uri = parts.map((p) => p.uri ?? p).join("/");
+      this.exists = true;
+      this.delete = jest.fn();
+      this.create = jest.fn();
+      this.base64 = async () => "JVBERg==";
+    }
+  }
+  class File extends Item {}
+  File.downloadFileAsync = jest.fn(async (_url, file) => file);
+  return { File, Directory: Item, Paths: { cache: { uri: "file:///cache" } } };
+});
+jest.mock("expo-sharing", () => ({ shareAsync: jest.fn(async () => {}) }));

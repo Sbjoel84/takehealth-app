@@ -6,10 +6,12 @@ import { openProduct } from "@/components/facility";
 import { Screen } from "@/components/layout";
 import { Button, EmptyState, Field, PageHeader, Txt } from "@/components/ui";
 import { searchProducts, startingPrice, type Product } from "@/data/products";
+import { useLiveProducts } from "@/lib/catalog";
 import { createStyles, fonts, radius, useColors } from "@/theme";
 
 export default function Products() {
   const [query, setQuery] = useState("");
+  useLiveProducts();
   const found = searchProducts(query);
   return (
     <Screen>

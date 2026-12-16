@@ -14,6 +14,8 @@ export function fakeServer() {
     calls: [] as { path: string; body: unknown }[],
     /** Answers for the facility marketplace, such as "GET /api/directory/meta". An Error is a refusal. */
     routes: {} as Record<string, unknown>,
+    /** Added to what GET /api/app/state answers, such as visits made on the website. */
+    state: {} as Partial<RemoteState>,
   };
 
   const reply = (status: number, body: unknown) =>
@@ -47,12 +49,12 @@ export function fakeServer() {
       if (answer instanceof Error) return reply(404, { message: answer.message });
       return answer ? reply(200, answer) : reply(404, { message: "Route not found" });
     };
-    if (path.startsWith("/api/directory/")) return market();
+    if (path.startsWith("/api/directory/") || path === "/api/services") return market();
 
     const auth = (init?.headers as Record<string, string>).Authorization?.slice("Bearer ".length);
     const account = auth ? accounts.get(auth) : undefined;
     if (!auth || !account) return reply(401, { message: "Sign in first" });
-    if (path.startsWith("/api/client/")) return market();
+    if (/^\/api\/(client\/|me\/|app\/plan-orders)/.test(path)) return market();
     if (path === "/api/app/sync") {
       for (const item of body.items as OutboxItem[]) {
         account.items = account.items.filter((i) => i.kind !== item.kind || i.ref !== item.ref);
@@ -68,6 +70,7 @@ export function fakeServer() {
           .filter((i) => i.kind !== "DELETION_REQUEST")
           .map(({ kind, ref, data }) => ({ kind, ref, data, message: null })) as never,
         activity: [],
+        ...server.state,
       };
       return reply(200, state);
     }

@@ -1,9 +1,10 @@
-import { useCallback, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
-import { Redirect, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Alert, View } from "react-native";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarCheck, FileText, Plus } from "@/components/icons";
 import { SlotPicker } from "@/components/slots";
 import { Row, Screen, Sheet } from "@/components/layout";
+import { Loaded } from "@/components/loaded";
 import { toast } from "@/components/toast";
 import {
   Button,
@@ -67,40 +68,6 @@ export default function Care() {
         <Insurance />
       )}
     </Screen>
-  );
-}
-
-function Loaded<T>({
-  state,
-  children,
-}: {
-  state: ReturnType<typeof useLoad<T>>;
-  children: (data: T) => ReactNode;
-}) {
-  const colors = useColors();
-  // Coming back from the payment page, or from another screen, shows the latest.
-  const { reload } = state;
-  useFocusEffect(
-    useCallback(() => {
-      void reload();
-    }, [reload]),
-  );
-  if (state.problem) {
-    return (
-      <Notice
-        tone="error"
-        action={
-          <Button size="sm" variant="outline" title="Try again" onPress={() => void reload()} />
-        }
-      >
-        {state.problem}
-      </Notice>
-    );
-  }
-  return state.data ? (
-    <>{children(state.data)}</>
-  ) : (
-    <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
   );
 }
 

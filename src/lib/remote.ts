@@ -68,6 +68,66 @@ function toAppointment(s: Extract<RemoteSubmission, { kind: "APPOINTMENT_REQUEST
   };
 }
 
+/** `base` with every value `top` has an answer for. */
+const over = <T extends object>(base: T, top: Partial<T>): T => ({
+  ...base,
+  ...(Object.fromEntries(Object.entries(top).filter(([, v]) => v)) as Partial<T>),
+});
+
+/**
+ * Brings in what someone told the website. Until they send a profile from the app, the website's
+ * record is the best there is. After that the app's answers win and the record only fills gaps.
+ * Medical entries are then left alone, or one they removed here would keep coming back.
+ */
+function withRecord(
+  { profile, medical }: Pick<AccountData, "profile" | "medical">,
+  record: NonNullable<RemoteState["record"]>,
+  fromApp: boolean,
+): Pick<AccountData, "profile" | "medical"> {
+  const known = over(profile, record.profile);
+  const preferences = over(profile.preferences, { appointmentTimes: record.appointmentTimes });
+  if (fromApp) {
+    return {
+      medical,
+      profile: { ...over(known, profile), preferences: over(preferences, profile.preferences) },
+    };
+  }
+  const items = (kind: string, entries: { label: string; detail?: string }[]) =>
+    entries.map((e, i) => ({ id: `record-${kind}-${i}`, status: "known" as const, ...e }));
+  return {
+    profile: { ...known, preferences },
+    medical: {
+      ...medical,
+      allergies: items(
+        "allergy",
+        record.allergies.map((label) => ({ label })),
+      ),
+      history: items(
+        "history",
+        record.history.map((detail) => ({ label: "From your registration", detail })),
+      ),
+    },
+  };
+}
+
+const teamVisit = (v: NonNullable<RemoteState["visits"]>[number]): Appointment => {
+  const at = new Date(v.scheduledAt);
+  return {
+    id: v.id,
+    facilityId: v.serviceId ? `service-${v.serviceId}` : "",
+    facilityName: "TakeHealth",
+    reason: v.serviceTitle ?? "Visit with TakeHealth",
+    preferredDate: toDateKey(at),
+    preferredTime: formatClock(at),
+    status: v.status,
+    createdAt: v.createdAt,
+    idempotencyKey: `team:${v.id}`,
+    providerName: v.providerName,
+    ...(v.cancelReason ? { message: v.cancelReason } : {}),
+    byTeam: true,
+  };
+};
+
 const TITLES: Record<string, string> = {
   REGISTRATION_SUBMITTED: "Registration received",
   REGISTRATION_APPROVED: "Registration approved",
@@ -88,7 +148,21 @@ const TITLES: Record<string, string> = {
   APPLICATION_UPDATED: "Facility application",
   LICENCE_REMINDER: "Licence expiring",
   SUBMISSION_REVIEWED: "Message from TakeHealth",
+  RECEIPT_UPLOADED: "Receipt received",
+  PLAN_ACTIVATED: "Your plan is active",
+  PLAN_DECLINED: "Payment not accepted",
+  DOCUMENT_SHARED: "New document",
+  DOCUMENT_VERIFIED: "Document accepted",
 };
+
+const notificationKind = (type: string): NotificationItem["kind"] =>
+  /APPOINTMENT|PROVIDER/.test(type)
+    ? "appointment"
+    : type.startsWith("DOCUMENT_")
+      ? "document"
+      : /^(PLAN_|RECEIPT_)/.test(type)
+        ? "order"
+        : "system";
 
 const newestFirst =
   <T>(date: (item: T) => string) =>
@@ -107,6 +181,7 @@ export function mergeRemote(local: AccountData, remote: RemoteState): AccountDat
     settled.filter((s): s is Extract<RemoteSubmission, { kind: K }> => s.kind === kind);
 
   const profile = of("PROFILE")[0]?.data;
+  const about = { profile: local.profile, medical: local.medical, ...profile };
   const assessment = [
     ...of("ASSESSMENT").map(({ data: { questions: _questions, ...a } }) => a as AssessmentResult),
     ...(local.assessment && isWaiting("ASSESSMENT", local.assessment.id) ? [local.assessment] : []),
@@ -116,6 +191,9 @@ export function mergeRemote(local: AccountData, remote: RemoteState): AccountDat
   return {
     ...local,
     ...profile,
+    ...(remote.record
+      ? withRecord(about, remote.record, !!profile || isWaiting("PROFILE", "profile"))
+      : null),
     assessment: assessment ?? null,
     measurements: [
       ...local.measurements.filter((m) => isWaiting("READING", m.id)),
@@ -124,6 +202,7 @@ export function mergeRemote(local: AccountData, remote: RemoteState): AccountDat
     appointments: [
       ...local.appointments.filter((a) => isWaiting("APPOINTMENT_REQUEST", a.id)),
       ...of("APPOINTMENT_REQUEST").map(toAppointment),
+      ...(remote.visits ?? []).map(teamVisit),
     ].sort(newestFirst((a) => a.createdAt)),
     shares: [
       ...local.shares.filter((s) => isWaiting("SUMMARY_SHARE", s.id)),
@@ -140,8 +219,9 @@ export function mergeRemote(local: AccountData, remote: RemoteState): AccountDat
       body: a.message,
       time: `${formatDayMonth(a.createdAt)}, ${formatClock(new Date(a.createdAt))}`,
       read: read.has(a.id),
-      kind: /APPOINTMENT|PROVIDER/.test(a.type) ? "appointment" : "system",
+      kind: notificationKind(a.type),
     })),
     registration: remote.registration?.status ?? null,
+    unreadMessages: remote.unreadMessages ?? 0,
   };
 }

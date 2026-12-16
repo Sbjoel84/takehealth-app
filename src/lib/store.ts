@@ -33,6 +33,8 @@ import {
   type OutboxItem,
   type RegistrationStatus,
 } from "@/lib/api";
+import { loadSavedCatalog } from "@/lib/catalog";
+import { clearOpenedFiles } from "@/lib/files";
 import { formatTime } from "@/lib/format";
 import { appointmentItem, assessmentItem, mergeRemote, profileItem } from "@/lib/remote";
 
@@ -74,6 +76,8 @@ export interface AccountData {
   /** Changes not yet on the server, oldest first. */
   outbox: OutboxItem[];
   registration: RegistrationStatus | null;
+  /** Messages from the team not opened yet. */
+  unreadMessages: number;
   sync: SyncState;
 }
 
@@ -96,6 +100,7 @@ const demoData = (): AccountData => ({
   shares: [],
   outbox: [],
   registration: null,
+  unreadMessages: 0,
   sync: { lastSyncedAt: null, problem: null },
 });
 
@@ -138,6 +143,7 @@ const emptyData = (fullName: string, email: string, phone = ""): AccountData => 
   shares: [],
   outbox: [],
   registration: null,
+  unreadMessages: 0,
   sync: { lastSyncedAt: null, problem: null },
 });
 
@@ -292,6 +298,7 @@ function closeSession() {
   if (!erase) persist();
   state = { ...state, ...demoData(), session: null };
   void enqueue(() => AsyncStorage.multiRemove(erase ? [key, SESSION_KEY] : [SESSION_KEY]));
+  clearOpenedFiles();
   void token.clear();
   emit();
 }
@@ -309,6 +316,7 @@ export function hydrateStore(): Promise<void> {
     const [onboarded, savedSession] = await Promise.all([
       AsyncStorage.getItem(ONBOARDED_KEY).catch(() => null),
       readJSON<Session>(SESSION_KEY),
+      loadSavedCatalog(),
     ]);
     const saved = await readJSON<AccountData>(dataKey(accountOf(savedSession)));
     // Without its data, an account would fall back to the sample patient, so sign out instead.
@@ -356,7 +364,7 @@ const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 function changeAppointment(id: string, changes: Partial<Appointment>) {
   const current = state.appointments.find((a) => a.id === id);
-  if (!current) return;
+  if (!current || current.byTeam) return;
   const next = { ...current, ...changes };
   update({ appointments: state.appointments.map((a) => (a.id === id ? next : a)) }, () =>
     appointmentItem(next),
@@ -566,6 +574,9 @@ export const store = {
     }));
   },
 
+  messagesRead() {
+    if (state.unreadMessages) update({ unreadMessages: 0 });
+  },
   markNotificationsRead() {
     update({ notifications: state.notifications.map((n) => ({ ...n, read: true })) });
   },

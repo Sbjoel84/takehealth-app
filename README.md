@@ -54,9 +54,19 @@ In PowerShell, run `$env:EXPO_PUBLIC_API_URL="http://192.168.0.10:5000"` first, 
 
 ## Services and prices
 
-The Products tab lists the services from the TakeHealth website. They live in `src/data/products.ts`,
-so a price change on the website must be made there too, followed by a new build. Requests for a service
-arrive in **Admin > App inbox** as visit requests. Nothing on that tab is paid for in the app.
+The Products tab loads services, plans and prices from the server, so a change there needs no new build.
+`src/data/products.ts` holds the copy shown until the first load. Prices of single treatments and the
+"More about this service" text are only in that file, so change those there too.
+
+Signed-in people can buy a plan: they transfer the money and send the receipt under **Profile > Plan
+orders**. The team checks it under **Admin > Plan orders**. Other requests arrive in **Admin > App inbox**.
+
+## Shared with the website
+
+- **Visits** the team arranges on the website appear under Appointments. Only the team can change them.
+- **Profile:** details given when registering on the website fill the app's profile. Once someone edits
+  their profile in the app, the app's answers win.
+- **Messages and documents** under Profile are the same ones as in the website's client portal.
 
 ## Verified facilities
 

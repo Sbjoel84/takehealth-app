@@ -13,6 +13,8 @@ const TARGETS: Record<NotificationItem["kind"], Href> = {
   record: "/my-health",
   sync: "/my-health",
   system: "/dashboard",
+  document: "/documents",
+  order: "/orders",
 };
 
 export default function Notifications() {
